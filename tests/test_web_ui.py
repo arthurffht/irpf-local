@@ -94,7 +94,7 @@ class LocalUiServerTests(unittest.TestCase):
         self.assertIn("Completa vs. Simplificada", html)
         self.assertIn("Cripto &amp; Exterior", html)
         self.assertIn("Auditoria &amp; Dossiê", html)
-        self.assertIn("127.0.0.1 · Offline · Zero-PII", html)
+        self.assertIn("127.0.0.1 · Sem rede", html)
         self.assertIn(f"v{__version__}", html)
         self.assertNotIn("__IRPF_TOKEN__", html)
         self.assertNotIn("__IRPF_VERSION__", html)

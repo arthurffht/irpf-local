@@ -299,16 +299,16 @@ def render_cripto_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str
     ]
     for month in payload["meses"]:
         lines.append(
-            f"{month['ano_mes']} {t('vendas')}={month['vendas']} "
-            f"{t('isencao')}={month['isencao_35k']} "
-            f"base={month['base']} {t('imposto')}={month['imposto']}"
+            f"{month['ano_mes']} {t('vendas')}={format_brl(month['vendas'], lang)} "
+            f"{t('isenção')}={t('Sim' if month['isencao_35k'] else 'Não')} "
+            f"base={format_brl(month['base'], lang)} {t('imposto')}={format_brl(month['imposto'], lang)}"
         )
-    lines.append(f"{t('Imposto anual')}: {payload['totais']['imposto_devido']}")
+    lines.append(f"{t('Imposto anual')}: {format_brl(payload['totais']['imposto_devido'], lang)}")
     lines.append(f"{t('Bens e Direitos 31/12')}:")
     for item in payload["bens_e_direitos"]:
         lines.append(
-            f"  {item['grupo_codigo']} {item['ativo']} {t('qtd')} {item['quantidade']} "
-            f"{t('situação')} {item['situacao_31_12']}"
+            f"  {item['grupo_codigo']} {item['ativo']} {t('qtd')} {format_qty(item['quantidade'], lang)} "
+            f"{t('situação')} {format_brl(item['situacao_31_12'], lang)}"
         )
     lines.extend(["", payload["disclaimer"]])
     return "\n".join(lines) + "\n"

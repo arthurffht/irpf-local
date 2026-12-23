@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -53,12 +55,21 @@ footer { border-top: 1px solid #9AA39D; padding-top: 12px; }
 @media print {
   @page { margin: 14mm; }
   body { max-width: none; padding: 0; font-size: 11px; }
-  table { font-size: 10px; }
+  table, th { font-size: 10px; }
+  th, td { padding-right: 5px; overflow-wrap: anywhere; }
+  td.num, th.num { white-space: normal; }
   .scroll { overflow: visible; }
   h2, h3, thead { break-after: avoid; }
   tr, .finding { break-inside: avoid; page-break-inside: avoid; }
 }
 """
+
+
+DOSSIE_STYLE_HASH = base64.b64encode(hashlib.sha256(PRINT_CSS.encode("utf-8")).digest()).decode("ascii")
+DOSSIE_CSP = (
+    "default-src 'none'; base-uri 'none'; form-action 'none'; "
+    f"style-src 'sha256-{DOSSIE_STYLE_HASH}'"
+)
 
 
 def _e(value: Any) -> str:
@@ -101,7 +112,7 @@ class _Dossier:
         if not rows:
             body = f"<tr><td colspan='{len(headers)}'>{_e(self.t('Sem lançamentos.'))}</td></tr>"
         self.add(
-            f"<div class='scroll'><table><thead><tr>{head}</tr></thead>"
+            f"<div class='scroll' tabindex='0'><table><thead><tr>{head}</tr></thead>"
             f"<tbody>{body}</tbody></table></div>"
         )
 
@@ -113,6 +124,8 @@ def _header(doc: _Dossier, audit: dict[str, Any], year: Any) -> None:
         for label, key in (("Alta", "alta"), ("Média", "media"), ("Info", "info"))
     )
     subtitle = doc.t("Caderno Fiscal · gerado neste computador · valores em reais (R$)")
+    if audit.get("origem") == "demo-zero-pii":
+        subtitle += " · " + doc.t("Demonstração com dados fictícios.")
     title = f"{doc.t('Dossiê Fiscal')} {year}"
     doc.add(
         f"<header><div><h1>{_e(title)}</h1><p class='muted'>{_e(subtitle)}</p></div>"
@@ -239,7 +252,7 @@ def _pgd(doc: _Dossier, pgd: dict[str, Any]) -> None:
 
 def _achados(doc: _Dossier, achados: list[dict[str, Any]]) -> None:
     doc.add("<section>")
-    doc.title("Checklist de malha fina")
+    doc.title("Verificação de malha fina")
     if not achados:
         texto = doc.t("Nenhum risco objetivo foi sinalizado com os dados informados.")
         doc.add(f"<p>{_e(texto)}</p>")
@@ -270,6 +283,7 @@ def render_dossie_html(audit: dict[str, Any], lang: str | None = None) -> str:
     doc.add(
         f"<!DOCTYPE html><html lang='{doc.lang}'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f"<meta http-equiv='Content-Security-Policy' content='{_e(DOSSIE_CSP)}'>"
         f"<title>{_e(title)}</title><style>{PRINT_CSS}</style></head><body>"
     )
     _header(doc, audit, year)

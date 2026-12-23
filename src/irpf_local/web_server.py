@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import json
 import mimetypes
+import os
+import re
 import secrets
 import socket
 import sys
@@ -16,13 +16,14 @@ from email.parser import BytesParser
 from email.policy import default as email_policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 from irpf_local import __version__
 from irpf_local.demo_portfolio import write_demo_xlsx
 from irpf_local.demo_v040 import write_demo_cripto_csv, write_demo_exterior_csv
-from irpf_local.dossie import PRINT_CSS
+from irpf_local.dossie import DOSSIE_STYLE_HASH
 from irpf_local.i18n import DEFAULT_LANG, localize_error, parse_lang, tr
 from irpf_local.web_api import (
     ApiError,
@@ -41,13 +42,12 @@ from irpf_local.web_api import (
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
-LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+LOOPBACK_HOST = re.compile(r"(?:127\.0\.0\.1|localhost)(?::[0-9]{1,5})?", re.IGNORECASE)
 # The dossier preview is an in-page document that inherits this policy. Its one
 # stylesheet is allowed by hash, so no inline script or style is ever trusted.
-_DOSSIE_STYLE_HASH = base64.b64encode(hashlib.sha256(PRINT_CSS.encode("utf-8")).digest()).decode("ascii")
 CSP = (
     "default-src 'self'; script-src 'self'; "
-    f"style-src 'self' 'sha256-{_DOSSIE_STYLE_HASH}'; connect-src 'self'; "
+    f"style-src 'self' 'sha256-{DOSSIE_STYLE_HASH}'; connect-src 'self'; "
     "img-src 'self' data:; object-src 'none'; base-uri 'none'; "
     "form-action 'none'; frame-ancestors 'none'"
 )
@@ -66,8 +66,14 @@ class CadernoHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
     def __init__(self, address: tuple[str, int], token: str) -> None:
-        super().__init__(address, CadernoHandler)
+        super().__init__((_assert_loopback(address[0]), address[1]), CadernoHandler)
         self.token = token
+
+    def server_bind(self) -> None:
+        # HTTPServer normally looks up the host name. The numeric loopback
+        # address is already known and needs no resolver.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         # Closing a tab mid-response is normal and needs no traceback.
@@ -76,12 +82,13 @@ class CadernoHTTPServer(ThreadingHTTPServer):
 
 
 def _json_bytes(payload: dict[str, Any]) -> bytes:
-    return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
+    return json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2).encode("utf-8") + b"\n"
 
 
 def _safe_filename(name: str, *, allowed: set[str] | None = None) -> str:
     cleaned = Path(name.replace("\\", "/")).name
-    if not cleaned or cleaned in {".", ".."}:
+    reserved = os.path.isreserved(cleaned) if hasattr(os.path, "isreserved") else Path(cleaned).is_reserved()
+    if not cleaned or cleaned in {".", ".."} or ":" in cleaned or reserved:
         raise ApiError("nome de arquivo inválido")
     suffix = Path(cleaned).suffix.lower()
     permitted = allowed or {".xlsx", ".csv"}
@@ -145,32 +152,26 @@ class CadernoHandler(BaseHTTPRequestHandler):
         values = parse_qs(urlparse(self.path).query).get("lang")
         self.requested_lang = parse_lang(values[0]) if values else None
         if self.requested_lang is None and body.lstrip().startswith(b"{"):
+            # Read the language even when a numeric field will fail validation.
             try:
-                self.requested_lang = parse_lang(parse_json_object(body).get("lang"))
-            except ApiError:
-                # A malformed body is reported by the endpoint itself.
+                obj = json.loads(body, parse_float=str, parse_constant=str)
+            except (ValueError, RecursionError):
                 return
+            self.requested_lang = parse_lang(obj.get("lang"))
 
     def _send_error_json(self, status: int, message: str) -> None:
         payload = {"ok": False, "erro": message}
         if self.requested_lang is not None:
-            payload = {
-                "ok": False,
-                "erro": localize_error(message, self.requested_lang),
-                "detalhe": message,
-            }
+            localized = localize_error(message, self.requested_lang)
+            payload = {"ok": False, "erro": localized, "detalhe": localized}
         self._send_json(status, payload)
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A003
         sys.stderr.write("caderno-fiscal: " + (format % args) + "\n")
 
     def _host_allowed(self) -> bool:
-        host = self.headers.get("Host", "")
-        if host.startswith("["):
-            hostname = host[1:].split("]", 1)[0]
-        else:
-            hostname = host.split(":", 1)[0]
-        return hostname in LOOPBACK_HOSTS or hostname == ""
+        hosts = self.headers.get_all("Host", [])
+        return len(hosts) == 1 and LOOPBACK_HOST.fullmatch(hosts[0]) is not None
 
     def _send(
         self,
@@ -191,6 +192,7 @@ class CadernoHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "DENY")
         if self.body_pending:
+            self.close_connection = True
             self.send_header("Connection", "close")
         if extra:
             for key, value in extra.items():
@@ -209,12 +211,8 @@ class CadernoHandler(BaseHTTPRequestHandler):
         return False
 
     def _read_body(self) -> bytes:
-        length_raw = self.headers.get("Content-Length", "0")
-        try:
-            length = int(length_raw)
-        except ValueError as exc:
-            raise ApiError("Content-Length inválido") from exc
-        if length < 0:
+        length = self._body_length()
+        if length is None:
             raise ApiError("Content-Length inválido")
         if length > MAX_UPLOAD_BYTES:
             raise ApiError("arquivo maior que o limite de 10 MB", status=413)
@@ -222,12 +220,17 @@ class CadernoHandler(BaseHTTPRequestHandler):
         self.body_pending = False
         return body
 
+    def _body_length(self) -> int | None:
+        lengths = self.headers.get_all("Content-Length", ["0"])
+        if "Transfer-Encoding" in self.headers or len(lengths) != 1:
+            return None
+        return int(lengths[0]) if re.fullmatch(r"[0-9]{1,18}", lengths[0]) else None
+
     def _discard_body(self) -> None:
         """Drop the body of a refused POST, so it is not read as the next request."""
-        length = self.headers.get("Content-Length", "0")
-        if not length.isdecimal() or int(length) > MAX_UPLOAD_BYTES:
+        remaining = self._body_length()
+        if remaining is None or remaining > MAX_UPLOAD_BYTES:
             return
-        remaining = int(length)
         while remaining:
             chunk = self.rfile.read(min(remaining, 65536))
             if not chunk:
@@ -240,12 +243,21 @@ class CadernoHandler(BaseHTTPRequestHandler):
         expected = self.server.token
         if (
             not provided
+            or not provided.isascii()
+            or len(self.headers.get_all("X-IRPF-Token")) != 1
             or len(provided) != len(expected)
             or not secrets.compare_digest(provided, expected)
         ):
             self._send_error_json(403, "token ausente ou inválido")
             return False
         return True
+
+    def _unsupported_method(self) -> None:
+        self._read_lang()
+        self.close_connection = True
+        self._send_error_json(405, "método não permitido")
+
+    do_OPTIONS = do_PUT = do_DELETE = do_PATCH = _unsupported_method
 
     def do_HEAD(self) -> None:  # noqa: N802
         self.do_GET()
@@ -383,7 +395,7 @@ class CadernoHandler(BaseHTTPRequestHandler):
             payload = assess_paths([path], lang=self.lang)
             payload["origem"] = "demo-zero-pii"
             payload["aviso"] = tr(
-                "Carteira demonstrativa sintética. Tickers, datas e valores são fictícios.",
+                "Carteira demonstrativa sintética. Códigos, datas e valores são fictícios.",
                 self.lang,
             )
             self._send_json(200, payload)
@@ -393,13 +405,14 @@ class CadernoHandler(BaseHTTPRequestHandler):
         files: list[tuple[str, bytes]]
         if content_type.startswith("multipart/form-data"):
             files = _parse_multipart(content_type, body)
-        elif content_type in {
+        elif self.headers.get_content_type() in {
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "text/csv",
             "application/csv",
             "application/octet-stream",
         }:
-            filename = _safe_filename(self.headers.get("X-Filename", "upload.xlsx"))
+            suffix = "csv" if self.headers.get_content_type() in {"text/csv", "application/csv"} else "xlsx"
+            filename = _safe_filename(self.headers.get("X-Filename", f"upload.{suffix}"))
             files = [(filename, body)]
         else:
             raise ApiError("envie multipart/form-data com um arquivo .xlsx ou .csv")
@@ -428,7 +441,7 @@ class CadernoHandler(BaseHTTPRequestHandler):
             payload = pgd_paths([path], year=year, lang=self.lang)
             payload["origem"] = "demo-zero-pii"
             payload["aviso"] = tr(
-                "Carteira demonstrativa sintética. Tickers, datas e valores são fictícios.",
+                "Carteira demonstrativa sintética. Códigos, datas e valores são fictícios.",
                 self.lang,
             )
             self._send_json(200, payload)
@@ -439,13 +452,14 @@ class CadernoHandler(BaseHTTPRequestHandler):
         files: list[tuple[str, bytes]]
         if content_type.startswith("multipart/form-data"):
             files = _parse_multipart(content_type, body)
-        elif content_type in {
+        elif self.headers.get_content_type() in {
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "text/csv",
             "application/csv",
             "application/octet-stream",
         }:
-            filename = _safe_filename(self.headers.get("X-Filename", "upload.xlsx"))
+            suffix = "csv" if self.headers.get_content_type() in {"text/csv", "application/csv"} else "xlsx"
+            filename = _safe_filename(self.headers.get("X-Filename", f"upload.{suffix}"))
             files = [(filename, body)]
         else:
             raise ApiError("envie multipart/form-data com um arquivo .xlsx ou .csv")
@@ -476,7 +490,7 @@ class CadernoHandler(BaseHTTPRequestHandler):
             payload = exterior_payload(path, year=year, lang=self.lang)
             payload["origem"] = "demo-zero-pii"
             payload["aviso"] = tr(
-                "Carteira exterior demonstrativa sintética. Tickers, PTAX e valores são fictícios.",
+                "Carteira exterior demonstrativa sintética. Códigos, PTAX e valores são fictícios.",
                 self.lang,
             )
             self._send_json(200, payload)
@@ -502,19 +516,21 @@ class CadernoHandler(BaseHTTPRequestHandler):
             self._send_json(200, payload)
 
     def _handle_tabular_upload(self, body: bytes, *, kind: str) -> None:
-        content_type = self.headers.get("Content-Type", "")
+        content_type = self.headers.get_content_type()
         allowed = {".csv", ".json"}
         files: list[tuple[str, bytes]]
         if content_type.startswith("multipart/form-data"):
-            files = _parse_multipart(content_type, body, allowed=allowed)
+            files = _parse_multipart(self.headers["Content-Type"], body, allowed=allowed)
         elif content_type in {"text/csv", "application/csv", "application/json", "application/octet-stream"}:
             filename = _safe_filename(
-                self.headers.get("X-Filename", "upload.csv"),
+                self.headers.get("X-Filename", "upload.json" if content_type == "application/json" else "upload.csv"),
                 allowed=allowed,
             )
             files = [(filename, body)]
         else:
             raise ApiError("envie multipart/form-data com um arquivo .csv ou .json")
+        if len(files) != 1:
+            raise ApiError("envie apenas um arquivo")
         year_header = self.headers.get("X-IRPF-Year", "")
         year = int(year_header) if year_header else 2026
         with tempfile.TemporaryDirectory(prefix=f"irpf-{kind}-") as tmp:
@@ -533,14 +549,11 @@ def _assert_loopback(host: str) -> str:
     normalized = host.strip().lower()
     if normalized in {"127.0.0.1", "localhost"}:
         return "127.0.0.1"
-    if normalized in {"::1", "[::1]"}:
-        return "::1"
     raise ValueError("o servidor local aceita apenas endereços de loopback (127.0.0.1)")
 
 
 def _port_free(host: str, port: int) -> bool:
-    family = socket.AF_INET6 if host == "::1" else socket.AF_INET
-    with socket.socket(family, socket.SOCK_STREAM) as sock:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind((host, port))

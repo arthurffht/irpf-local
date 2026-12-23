@@ -301,14 +301,14 @@ def render_exterior_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> s
 
     lines = [
         f"{t('Investimentos no exterior')} {payload['ano_calendario']} · {t('Lei nº 14.754/2023')}",
-        f"{t('Ganhos')}: {totais['ganhos_realizados']}",
-        f"{t('Perdas')}: {totais['perdas_realizadas']}",
-        f"{t('Dividendos')}: {totais['dividendos']}",
-        f"{t('Base 15%')}: {totais['base_calculo']}",
-        f"{t('Imposto bruto')}: {totais['imposto_bruto']}",
-        f"{t('Crédito de imposto exterior')}: {totais['credito_imposto_exterior']}",
-        f"{t('Imposto a pagar')}: {totais['imposto_a_pagar']}",
-        f"{t('Prejuízo a transportar')}: {totais['prejuizo_a_transportar']}",
+        f"{t('Ganhos')}: {format_brl(totais['ganhos_realizados'], lang)}",
+        f"{t('Perdas')}: {format_brl(totais['perdas_realizadas'], lang)}",
+        f"{t('Dividendos')}: {format_brl(totais['dividendos'], lang)}",
+        f"{t('Base 15%')}: {format_brl(totais['base_calculo'], lang)}",
+        f"{t('Imposto bruto')}: {format_brl(totais['imposto_bruto'], lang)}",
+        f"{t('Crédito de imposto exterior')}: {format_brl(totais['credito_imposto_exterior'], lang)}",
+        f"{t('Imposto a pagar')}: {format_brl(totais['imposto_a_pagar'], lang)}",
+        f"{t('Prejuízo a transportar')}: {format_brl(totais['prejuizo_a_transportar'], lang)}",
         "",
         payload["disclaimer"],
     ]

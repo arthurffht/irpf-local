@@ -192,9 +192,9 @@ STATIC_EN: dict[str, str] = {
     "IRRF": "IRRF (tax withheld at source)",
     "Deduções legais": "Itemized deductions",
     "Criptoativos": "Crypto assets",
-    "As regras de 2026 viajam dentro do pacote instalado. Para conferir a versão e as instruções de atualização, execute irpf-local update. A consulta online só ocorre com irpf-local update --check-online.": "The 2026 rules ship inside the installed package. To check the version and the update instructions, run irpf-local update. It goes online only with irpf-local update --check-online.",
+    "As regras de 2026 viajam dentro do pacote instalado. Para conferir a versão e as instruções de atualização, execute irpf-local update. A consulta pela rede só ocorre com irpf-local update --check-online.": "The 2026 rules ship inside the installed package. To check the version and the update instructions, run irpf-local update. It goes online only with irpf-local update --check-online.",
     # Disclaimers
-    "Checklist independente de risco de malha fina. Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946.": "Independent checklist of Malha Fina (tax audit hold) risks. It does not replace a qualified professional under Decree-Law 9.295/1946.",
+    "Lista independente de risco de malha fina. Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946.": "Independent checklist of Malha Fina (tax audit hold) risks. It does not replace a qualified professional under Decree-Law 9.295/1946.",
     "Estimativa independente. Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946.": "Independent estimate. It does not replace a qualified professional under Decree-Law 9.295/1946.",
     "Estimativa independente do ajuste anual. Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946.": "Independent estimate of the annual return. It does not replace a qualified professional under Decree-Law 9.295/1946.",
     "Estimativa independente de criptoativos custodiados no Brasil. Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946.": "Independent estimate for crypto assets held in Brazilian custody. It does not replace a qualified professional under Decree-Law 9.295/1946.",
@@ -203,10 +203,10 @@ STATIC_EN: dict[str, str] = {
     "Simulação independente, sem valor de declaração oficial. Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946.": "Independent simulation with no standing as an official return. It does not replace a qualified professional under Decree-Law 9.295/1946.",
     "Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946.": "It does not replace a qualified professional under Decree-Law 9.295/1946.",
     # Demo notices
-    "Carteira demonstrativa sintética. Tickers, datas e valores são fictícios.": "Synthetic demo portfolio. Trades, dates, and amounts are fictional.",
+    "Carteira demonstrativa sintética. Códigos, datas e valores são fictícios.": "Synthetic demo portfolio. Trades, dates, and amounts are fictional.",
     "Caderno demonstrativo sintético. Nomes, rendas e despesas são fictícios.": "Synthetic demo household. Income and expenses are fictional.",
     "Carteira cripto demonstrativa sintética. Ativos e valores são fictícios.": "Synthetic crypto demo. Trades and amounts are fictional.",
-    "Carteira exterior demonstrativa sintética. Tickers, PTAX e valores são fictícios.": "Synthetic foreign-holdings demo. Trades, PTAX rates, and amounts are fictional.",
+    "Carteira exterior demonstrativa sintética. Códigos, PTAX e valores são fictícios.": "Synthetic foreign-holdings demo. Trades, PTAX rates, and amounts are fictional.",
     "Fichas demonstrativas com B3, criptoativos e exterior sintéticos.": "Demo forms with synthetic B3, crypto, and foreign holdings.",
     # Monthly status labels
     "Isento ≤ R$ 20k": "Exempt ≤ R$ 20k",
@@ -231,7 +231,7 @@ STATIC_EN: dict[str, str] = {
     "custódia no Brasil": "Brazilian custody",
     "Eventos lidos": "Events read",
     "vendas": "sales",
-    "isencao": "exempt",
+    "isenção": "exempt",
     "imposto": "tax",
     "Imposto anual": "Annual tax",
     "Bens e Direitos 31/12": "Assets and rights on December 31",
@@ -277,10 +277,12 @@ STATIC_EN: dict[str, str] = {
     "alta": "high",
     "média": "medium",
     "media": "medium",
+    "Operações no dia": "Day trades",
     "info": "info",
     "Nenhum risco objetivo foi sinalizado com os dados informados.": "No objective risk was flagged with the data provided.",
     "Remediação": "Next step",
     # Dossier
+    "Demonstração com dados fictícios.": "Demo with fictional data.",
     "Dossiê Fiscal": "Tax Dossier",
     "Caderno Fiscal · gerado neste computador · valores em reais (R$)": "Caderno Fiscal · generated on this computer · amounts in Brazilian reais (R$)",
     "Sem lançamentos.": "No entries.",
@@ -317,7 +319,7 @@ STATIC_EN: dict[str, str] = {
     "Ativo": "Asset",
     "Quantidade": "Quantity",
     "Situação em 31/12": "Balance on Dec 31",
-    "Checklist de malha fina": "Malha Fina checklist (tax audit hold)",
+    "Verificação de malha fina": "Malha Fina checklist (tax audit hold)",
     "Severidade": "Severity",
     "Achado": "Finding",
     "Próximo passo": "Next step",
@@ -329,9 +331,24 @@ STATIC_EN: dict[str, str] = {
 }
 
 
+# Keep the bundled citations intact on disk. Only change known display
+# strings, never arbitrary user input or field names.
+STATIC_PT = {
+    text: text.replace("day trade é a operação", "operação intradiária é a negociação")
+    .replace("no day trade", "nas operações intradiárias")
+    .replace("de day trade", "de operações intradiárias")
+    .replace("a day trade", "a operações intradiárias")
+    .replace("O limite é um cliff", "O limite se aplica ao total de vendas")
+    .replace("o limite é um cliff mensal", "o limite incide mensalmente")
+    .replace("bucket fii_fiagro", "categoria fii_fiagro")
+    for text in STATIC_EN
+    if any(term in text for term in ("day trade", "cliff", "bucket"))
+}
+
+
 def tr(text: str, lang: str) -> str:
     """Translate a fixed engine string. Unknown text is returned unchanged."""
-    return STATIC_EN.get(text, text) if lang == EN else text
+    return STATIC_EN.get(text, text) if lang == EN else STATIC_PT.get(text, text)
 
 
 # User data and stable codes must survive the walk even if they equal a label.
@@ -355,8 +372,6 @@ _VERBATIM_KEYS = frozenset(
 
 def translate_static(node: Any, lang: str) -> Any:
     """Return *node* with every fixed engine string translated."""
-    if lang != EN:
-        return node
     if isinstance(node, dict):
         return {
             key: value if key in _VERBATIM_KEYS else translate_static(value, lang)
@@ -365,7 +380,7 @@ def translate_static(node: Any, lang: str) -> Any:
     if isinstance(node, list):
         return [translate_static(item, lang) for item in node]
     if isinstance(node, str):
-        return STATIC_EN.get(node, node)
+        return tr(node, lang)
     return node
 
 
@@ -375,11 +390,11 @@ def translate_static(node: Any, lang: str) -> Any:
 
 MESSAGES: dict[str, tuple[str, str]] = {
     "deducoes.recomendacao.completa": (
-        "O modelo completa resulta em imposto menor, com economia de {economia}.",
+        "A declaração completa resulta em imposto menor, com economia de {economia}.",
         "The itemized model (Completa) results in less tax, saving {economia}.",
     ),
     "deducoes.recomendacao.simplificada": (
-        "O modelo simplificada resulta em imposto menor, com economia de {economia}.",
+        "A declaração simplificada resulta em imposto menor, com economia de {economia}.",
         "The standard model (Simplificada) results in less tax, saving {economia}.",
     ),
     "deducoes.recomendacao.empate": (
@@ -414,7 +429,7 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "{quantidade} {ticker} ({pais}), average cost {medio_moeda} {moeda} / {medio}, total cost {total} on December 31, {ano}.",
     ),
     "unidade.acao": ("ações", "shares"),
-    "unidade.unit": ("units", "units"),
+    "unidade.unit": ("certificados de ações", "units"),
     "unidade.bdr": ("BDRs", "BDRs"),
     "unidade.etf": ("cotas de ETF", "ETF units"),
     "unidade.fii": ("cotas de FII", "FII units"),
@@ -476,6 +491,15 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "audit.dividendos_art_6a.remediacao": (
         "Confira se a fonte reteve 10% sobre o total pago no mês e lance o IRRF na declaração.",
         "Check that the payer withheld 10% of the month's total and enter the withholding in the return.",
+    ),
+    "audit.exterior_posicao_negativa.titulo": (
+        "Posição insuficiente no exterior",
+        "Insufficient foreign holding",
+    ),
+    "audit.exterior_posicao_negativa.detalhe": ("{erro}", "{erro}"),
+    "audit.exterior_posicao_negativa.remediacao": (
+        "Informe as compras anteriores ou a posição inicial antes das vendas.",
+        "Add earlier purchases or the opening position before the sales.",
     ),
     "audit.cripto_posicao_negativa.titulo": (
         "Posição de criptoativo insuficiente",
@@ -624,7 +648,7 @@ FIELD_LABELS: dict[str, tuple[str, str]] = {
     "ptax": ("PTAX", "PTAX rate"),
     "imposto_exterior": ("imposto exterior", "foreign tax"),
     "data": ("data", "date"),
-    "ticker": ("ticker", "ticker"),
+    "ticker": ("código do ativo", "ticker"),
     "lado": ("tipo de movimentação", "buy/sell side"),
 }
 
@@ -633,8 +657,14 @@ def _field(name: str, lang: str) -> str:
     key = name.strip()
     if key.startswith("educacao"):
         key = "despesas_educacao"
-    labels = FIELD_LABELS.get(key)
-    return labels[1 if lang == EN else 0] if labels else key.replace("_", " ")
+    aliases = {
+        "qty": "quantidade", "quantity": "quantidade", "price": "preco",
+        "unit_price": "preco_unitario", "fees": "taxas", "fee": "taxa",
+        "withholding": "imposto_exterior", "tax": "imposto_exterior",
+        "irrf_exterior": "imposto_exterior", "fx": "ptax", "cambio": "ptax",
+    }
+    labels = FIELD_LABELS.get(aliases.get(key, key))
+    return labels[1 if lang == EN else 0] if labels else ("input" if lang == EN else "informado")
 
 
 _ERRORS: list[tuple[str, str, str]] = [
@@ -676,7 +706,7 @@ _ERRORS: list[tuple[str, str, str]] = [
     (
         r"(?:evento corporativo|provento) não (?:reconhecido|suportado): (?P<value>.*)|unrecognized trade side: (?P<value2>.*)",
         "Tipo de movimentação não reconhecido no arquivo. Use Compra, Venda, Dividendo, JCP, Rendimento, Desdobramento, Grupamento ou Bonificação.",
-        "Unrecognized transaction type in the file. Use Compra (buy), Venda (sell), Dividendo (dividend), JCP, Rendimento (fund income), Desdobramento (split), Grupamento (reverse split), or Bonificação (bonus shares).",
+        "Unrecognized transaction type in the file. Check the transaction type in the original B3 export.",
     ),
     (
         r"(?P<file>.*) is missing columns (?P<columns>[^;]*);.*",
@@ -716,7 +746,7 @@ _ERRORS: list[tuple[str, str, str]] = [
     (
         r"operação (?:de cripto|no exterior) inválida: .*",
         "Operação não reconhecida no arquivo. Use compra, venda ou, no exterior, dividendo.",
-        "Unrecognized operation in the file. Use compra (buy), venda (sell) or, for foreign holdings, dividendo (dividend).",
+        "Unrecognized operation in the file. Use buy, sell or, for foreign holdings, dividend.",
     ),
     (
         r"missing field: (?P<field>\S+)|(?P<field2>[\w.\[\]]+) is (?:missing|empty)",
@@ -740,11 +770,16 @@ _ERRORS: list[tuple[str, str, str]] = [
     ),
     (
         r"JSON floating-point number .*",
-        "O JSON traz números de ponto flutuante (float). Envie valores decimais como texto.",
-        "The JSON contains floating-point (float) numbers. Send decimal values as strings.",
+        "O JSON traz números de ponto flutuante. Envie valores decimais como texto.",
+        "The JSON contains floating-point numbers. Send decimal values as strings.",
     ),
     (
-        r"corpo JSON vazio|JSON deve .*|JSON inválido: .*|registro \d+ deve ser um objeto|Expecting .*|Extra data.*|Invalid .*|Unterminated string.*",
+        r"corpo JSON vazio|JSON deve ser um objeto|JSON deve estar em UTF-8|JSON inválido: .*",
+        "O pedido deve conter um objeto JSON válido em UTF-8.",
+        "Send a valid JSON object encoded in UTF-8.",
+    ),
+    (
+        r"JSON deve .*|registro \d+ deve ser um objeto|Expecting .*|Extra data.*|Invalid .*|Unterminated string.*",
         "O JSON é inválido. Use uma lista de operações em UTF-8.",
         "The JSON is invalid. Use a list of operations encoded in UTF-8.",
     ),
@@ -772,6 +807,11 @@ _ERRORS: list[tuple[str, str, str]] = [
         r"ano-calendário inválido",
         "O ano-calendário é inválido.",
         "The calendar year is invalid.",
+    ),
+    (
+        r"envie apenas um arquivo",
+        "Envie apenas um arquivo por vez.",
+        "Send one file at a time.",
     ),
     (
         r"nenhum arquivo.*",
@@ -802,6 +842,11 @@ _ERRORS: list[tuple[str, str, str]] = [
         r"host recusado; use 127\.0\.0\.1",
         "Host recusado. Abra a interface em 127.0.0.1.",
         "Host refused. Open the interface at 127.0.0.1.",
+    ),
+    (
+        r"método não permitido",
+        "Método não permitido.",
+        "Method not allowed.",
     ),
     (
         r"não encontrado|arquivo da interface ausente",

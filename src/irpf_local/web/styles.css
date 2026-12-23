@@ -353,9 +353,10 @@ input.count::-webkit-inner-spin-button { display: none; }
 
 /* ---------- Results ---------- */
 .verdict { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+.verdict > div { min-width: 0; }
 .verdict p { color: var(--ink-2); }
 .figure-row { display: flex; align-items: center; gap: 8px; }
-.figure { display: inline-block; font: 600 clamp(28px, 3cqi + 14px, 46px)/1.1 var(--display); letter-spacing: -0.025em; white-space: nowrap; }
+.figure { display: inline-block; font: 600 clamp(28px, 3cqi + 14px, 46px)/1.1 var(--display); letter-spacing: -0.025em; overflow-wrap: anywhere; }
 /* The double rule closes a final total, as in a paper ledger. */
 .total { padding-bottom: 6px; border-bottom: 4px double var(--accent); }
 .saving { display: flex; align-items: center; gap: 8px; color: var(--accent) !important; font-weight: 600; }
@@ -386,7 +387,7 @@ input.count::-webkit-inner-spin-button { display: none; }
 
 .band { position: relative; padding-top: 14px; }
 .band-track { display: grid; gap: 2px; }
-.band-track span { padding-top: 14px; color: var(--ink-2); font-size: 12.5px; line-height: 1.3; background: linear-gradient(var(--track), var(--track)) top / 100% 8px no-repeat; }
+.band-track span { min-width: 0; overflow-wrap: anywhere; padding-top: 14px; color: var(--ink-2); font-size: 12.5px; line-height: 1.3; background: linear-gradient(var(--track), var(--track)) top / 100% 8px no-repeat; }
 .band-track .is-current { color: var(--ink); font-weight: 600; background-image: linear-gradient(var(--accent), var(--accent)); }
 .band-track small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); }
 .band-marker { position: absolute; top: 0; width: 0; height: 0; border: 6px solid transparent; border-top: 8px solid var(--ink); border-bottom: 0; transform: translateX(-50%); }
@@ -394,7 +395,7 @@ input.count::-webkit-inner-spin-button { display: none; }
 .lines { display: grid; }
 .lines > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .lines > div:first-child { border-top: 0; }
-.lines dt { color: var(--ink-2); }
+.lines dt { color: var(--ink-2); overflow-wrap: anywhere; }
 .lines dd { display: flex; align-items: center; gap: 4px; text-align: right; white-space: nowrap; }
 .lines .is-total { border-top: 1px solid var(--ink-2); }
 .lines .is-total dt, .lines .is-total dd { color: var(--ink); font-weight: 600; }
@@ -583,7 +584,7 @@ details summary:hover { color: var(--ink); }
   .toast { right: 16px; bottom: 16px; left: 16px; max-width: none; text-align: center; }
 }
 @container content (max-width: 600px) {
-  .band-track small { white-space: nowrap; }
+  .band-track small { font-size: clamp(10px, 3cqi, 12px); }
   .band-track span:last-child small { display: none; }
   .panel, .stats > div { padding: 16px; }
   .panel.stats, .panel.table-panel, .panel.findings { padding: 0; }
@@ -604,7 +605,7 @@ details summary:hover { color: var(--ink); }
 
   /* Wide tables become one labelled block per row. */
   .stack, .stack tbody, .stack tr, .stack td, .stack th { display: block; width: 100%; }
-  .stack thead { display: none; }
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stack tbody tr { display: block; padding: 10px 16px; }
   .stack td, .stack td:first-child, .stack td:last-child { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 0; text-align: right; }
   .stack td::before { content: attr(data-label); flex: none; max-width: 48%; color: var(--ink-2); font-size: 13px; text-align: left; }
@@ -622,11 +623,13 @@ details summary:hover { color: var(--ink); }
   .compare th, .compare td { padding: 8px 10px; font-size: 13px; }
   .compare th:first-child, .compare td:first-child { padding-left: 16px; }
   .compare th:last-child, .compare td:last-child { padding-right: 16px; }
-  .compare .copy { display: none; }
+  .compare .copy { width: 32px; }
 }
 @container content (max-width: 390px) {
   .split .form fieldset { grid-template-columns: minmax(0, 1fr); }
-  .lines > div { gap: 10px; }
+  .lines > div { gap: 4px 10px; flex-wrap: wrap; }
+  .lines dd { margin-left: auto; }
+  .figure { font-size: clamp(22px, 8cqi, 28px); }
 }
 @media (max-width: 420px) {
   .topbar { gap: 4px; padding: 0 8px; }

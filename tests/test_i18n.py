@@ -109,6 +109,14 @@ class DictionaryTests(unittest.TestCase):
         for key, text in self.words["en"].items():
             self.assertIsNone(PORTUGUESE.search(names.sub("", text)), f"{key}: {text}")
 
+    def test_visible_upload_headers_and_portuguese_labels(self) -> None:
+        self.assertNotIn('<code lang="pt-BR">', self.page)
+        for key, text in self.words["pt-BR"].items():
+            self.assertNotRegex(re.sub(r"\{\w+\}", "", text.lower()), r"\b(day trade|offline|checklist|file|copy|tax|download|upload)\b", key)
+        for key in ("column.b3_date", "column.b3_price", "column.asset", "column.quantity", "column.side"):
+            self.assertNotEqual(self.words["pt-BR"][key], self.words["en"][key])
+            self.assertIn(f'data-i18n="{key}"', self.page)
+
     def test_brazilian_concepts_are_explained_in_english(self) -> None:
         text = "\n".join(self.words["en"].values())
         for phrase in (
@@ -201,6 +209,23 @@ class LocalizedApiTests(unittest.TestCase):
                 if key in official or re.fullmatch(r"[a-z0-9_]+", text):
                     continue
                 self.assertIsNone(PORTUGUESE.search(text), f"{path} {key}: {text}")
+
+    def test_both_languages_in_findings_warnings_and_exported_prose(self) -> None:
+        for lang, cap, forbidden in (
+            ("en", "R$ 3,561.50", r"\b(imposto|código|isenção|vendas|teto|despesas|mês|ano|lei|não)\b"),
+            ("pt-BR", "R$ 3.561,50", r"\b(tax|sales|exempt|above|cap|income|threshold|loss|rate|cliff|day trade|bucket|checklist)\b"),
+        ):
+            audit = json.loads(self._post(f"/api/audit-demo?lang={lang}")[1])
+            self.assertIn(cap, audit["deducoes"]["avisos"][0])
+            self.assertIn(cap, audit["texto"])
+            for key, text in _strings(audit):
+                if key in {"discriminacao", "csv"} or re.fullmatch(r"[a-z0-9_]+", text):
+                    continue
+                for line in text.splitlines():
+                    if line.startswith("PGD text (Portuguese):"):
+                        continue
+                    self.assertNotRegex(line.lower(), forbidden, key)
+                    self.assertNotRegex(line, r"\b(True|False)\b", key)
 
     def test_rules_reference_is_fully_translated(self) -> None:
         for key, text in _strings(rules_payload(lang="en")):

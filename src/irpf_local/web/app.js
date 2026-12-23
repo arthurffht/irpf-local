@@ -111,8 +111,8 @@
 
   // Accepts 1.234,56 and 1,234.56 in both languages. A lone separator followed by
   // three digits is a thousands mark, because money never has three decimals.
-  function parseMoney(text) {
-    const raw = String(text).replace(/R\$|[\s\u00a0]/g, "");
+  function parseMoney(text, id) {
+    const raw = String(text).trim().replace(/^R\$\s*/, "");
     if (!raw) return { empty: true };
     if (/^-[\d.,]+$/.test(raw)) return { error: "error.negative" };
     if (!/^[\d.,]*\d[\d.,]*$/.test(raw)) return { error: "error.amount" };
@@ -127,7 +127,8 @@
       return { error: "error.amount" };
     }
     const digits = whole.replace(/[.,]/g, "").replace(/^0+(?=\d)/, "") || "0";
-    if (digits.length > 12) return { error: "error.tooLarge" };
+    // Multiplying a 12-digit monthly amount by 12 can add two digits.
+    if (digits.length > (id === "renda-anual" ? 14 : 12)) return { error: "error.tooLarge" };
     return { value: `${digits}.${fraction.padEnd(2, "0")}` };
   }
 
@@ -248,7 +249,7 @@
   );
 
   function table({ columns, rows, empty }) {
-    return html`<div class="table-scroll"><table class="stack" role="table">
+    return html`<div class="table-scroll" tabindex="0"><table class="stack" role="table">
       <thead role="rowgroup"><tr role="row">${columns.map((column) => html`<th role="columnheader" scope="col" class="${column.num ? "num" : ""}${column.block ? " block-cell" : ""}">${column.label}</th>`)}</tr></thead>
       <tbody role="rowgroup">${rows.length
         ? rows.map((row) => html`<tr role="row">${row.map((value, index) => html`<td role="cell" class="${columns[index].num ? "num" : ""}${index === 0 ? " lead nowrap" : ""}${columns[index].block ? " block-cell" : ""}" data-label="${columns[index].label}">${value}</td>`)}</tr>`)
@@ -281,9 +282,13 @@
       area.className = "sr-only";
       document.body.append(area);
       area.select();
-      const copied = document.execCommand("copy");
-      area.remove();
-      return copied;
+      try {
+        return document.execCommand("copy");
+      } catch (_error) {
+        return false;
+      } finally {
+        area.remove();
+      }
     }
   }
 
@@ -330,19 +335,25 @@
     }
   }
 
-  const errorText = (error) => (error instanceof UiError ? t(error.key, error.params) : error.message);
+  class ServerError extends Error {}
+  const errorText = (error) => {
+    if (error instanceof UiError) return t(error.key, error.params);
+    return error instanceof ServerError ? error.message : t("error.generic");
+  };
 
   async function request(path, options = {}) {
     const headers = { "X-IRPF-Token": token, ...options.headers };
     let response;
     try {
-      response = await fetch(`${path}?lang=${encodeURIComponent(lang)}`, { ...options, headers });
+      response = await fetch(`${path}?lang=${encodeURIComponent(lang)}`, {
+        ...options, headers, signal: AbortSignal.timeout(60000),
+      });
     } catch (_error) {
       throw new UiError("error.offline");
     }
     if (!response.ok) {
       const payload = await response.json().catch(() => null);
-      if (payload && payload.erro) throw new Error(payload.erro);
+      if (payload && payload.erro) throw new ServerError(payload.erro);
       throw new UiError("error.generic");
     }
     return response;
@@ -376,13 +387,20 @@
     slot.turn += 1;
     const turn = slot.turn;
     slot.request = makeRequest;
-    if (slot.target) slot.target.setAttribute("aria-busy", "true");
+    if (slot.target) {
+      slot.target.inert = true;
+      slot.target.setAttribute("aria-busy", "true");
+    }
+    if (name === "dossier") {
+      $("dossier").hidden = true;
+      $("dossier-error").hidden = true;
+    }
     try {
       const data = await makeRequest();
       if (turn !== slot.turn) return null;
       slot.data = data;
       slot.render(data, slot);
-      if (slot.summary) announce(slot.summary(data));
+      if (slot.summary && !slot.target.closest("[hidden]")) announce(slot.summary(data));
       return data;
     } catch (error) {
       if (turn !== slot.turn) return null;
@@ -394,7 +412,11 @@
       }
       return null;
     } finally {
-      if (turn === slot.turn && slot.target) slot.target.removeAttribute("aria-busy");
+      if (turn === slot.turn && slot.target) {
+        slot.target.hidden = false;
+        slot.target.inert = false;
+        slot.target.removeAttribute("aria-busy");
+      }
     }
   }
 
@@ -404,6 +426,8 @@
     slot.data = null;
     slot.request = null;
     if (slot.target) {
+      slot.target.hidden = false;
+      slot.target.inert = false;
       slot.target.removeAttribute("aria-busy");
       paint(slot.target, "");
     }
@@ -427,7 +451,7 @@
   // Returns a canonical decimal string, or null when the field needs attention.
   function readMoney(id) {
     const input = $(id);
-    const parsed = parseMoney(input.value);
+    const parsed = parseMoney(input.value, input.id);
     let error = parsed.error;
     if (parsed.empty && "required" in input.dataset) error = "error.required";
     setFieldError(input, error);
@@ -449,20 +473,30 @@
   }
 
   function reformatMoney(input) {
-    const parsed = parseMoney(input.value);
+    const parsed = parseMoney(input.value, input.id);
     if (parsed.value) input.value = amount(parsed.value);
     else if (parsed.empty && !("required" in input.dataset)) input.value = amount("0");
   }
 
   function debounce(action, wait) {
     let timer = 0;
-    return () => {
+    const schedule = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(action, wait);
     };
+    schedule.cancel = () => window.clearTimeout(timer);
+    return schedule;
   }
 
-  const markStale = (name) => slots[name].target.setAttribute("aria-busy", "true");
+  function editing(name) {
+    const slot = slots[name];
+    slot.turn += 1;
+    slot.request = null;
+    slot.data = null;
+    slot.target.inert = true;
+    slot.target.setAttribute("aria-busy", "true");
+    if (name === "deducoes") clearWarnings();
+  }
 
   // -------------------------------------------------------------- simulator
 
@@ -473,7 +507,7 @@
     slider.value = String(cents(value) / 100n);
     const span = Number(slider.max) - Number(slider.min);
     slider.style.setProperty("--fill", `${((Number(slider.value) - Number(slider.min)) / span) * 100}%`);
-    slider.setAttribute("aria-valuetext", money(value));
+    slider.setAttribute("aria-valuetext", money(slider.value));
   }
 
   function setAnnualLinked(linked) {
@@ -495,7 +529,7 @@
     const annual = readMoney("renda-anual");
     const dividends = readMoney("dividendos");
     if (monthly === null || annual === null || dividends === null) {
-      markStale("simulador");
+      clearSlot("simulador");
       return null;
     }
     const body = { renda_mensal: monthly, renda_anual: annual, dividendos_mensais: dividends };
@@ -505,6 +539,7 @@
   const simulateSoon = debounce(simulate, 180);
 
   function onSimInput(id, value) {
+    editing("simulador");
     if (value !== null) setSlider(id, value);
     if (id === "renda-anual") setAnnualLinked(false);
     if (id === "renda-mensal" && value !== null && annualLinked) linkAnnual(value);
@@ -591,7 +626,7 @@
     body.dependentes = readCount("ded-dependentes");
     const education = [readMoney("ded-edu-titular"), readMoney("ded-edu-dep")];
     if ([...Object.values(body), ...education].includes(null)) {
-      markStale("deducoes");
+      clearSlot("deducoes");
       return null;
     }
     body.despesas_educacao = [
@@ -603,6 +638,10 @@
 
   const compareSoon = debounce(compareModels, 220);
 
+  function clearWarnings() {
+    for (const id of ["ded-edu-titular", "ded-edu-dep", "ded-pgbl"]) fieldWarning(id, "0", "0");
+  }
+
   function fieldWarning(id, cap, excess) {
     const node = $(`${id}-warning`);
     const over = cents(excess) > 0n;
@@ -611,6 +650,7 @@
   }
 
   function renderDeductions(result, slot) {
+    if (result.aviso) fillDemoDeductions(result);
     const standard = result.simplificada;
     const itemized = result.completa;
     const best = result.recomendacao.modelo;
@@ -660,7 +700,7 @@
       ${(result.avisos || []).length ? html`<div class="notice warn"><h3>${icon("alert")}${t("ded.warnings")}</h3>${result.avisos.map((note) => html`<p>${note}</p>`)}</div>` : null}
       <div class="panel table-panel">
         <div class="table-head"><h2>${t("ded.table")}</h2></div>
-        <div class="table-scroll"><table class="compare">
+        <div class="table-scroll" tabindex="0"><table class="compare">
           <thead><tr><th scope="col"><span class="sr-only">${t("ded.line")}</span></th><th scope="col" class="num${mark("simplificada")}">${t("ded.standard")}</th><th scope="col" class="num${mark("completa")}">${t("ded.itemized")}</th></tr></thead>
           <tbody>${rows.map(([label, field, key]) => html`<tr class="${key ? "is-key" : ""}"><th scope="row">${t(label)}</th>
             <td class="num${mark("simplificada")}">${cell(money(standard[field]), copyMoney(standard[field]))}</td>
@@ -679,9 +719,13 @@
       </div>`);
   }
 
-  async function demoDeductions() {
-    const result = await load("deducoes", () => postJson("/api/deducoes-demo"));
-    if (!result) return;
+  function demoDeductions() {
+    compareSoon.cancel();
+    clearWarnings();
+    return load("deducoes", () => postJson("/api/deducoes-demo"));
+  }
+
+  function fillDemoDeductions(result) {
     const parts = result.deducoes;
     const education = parts.educacao_por_pessoa || [];
     writeMoney("ded-renda", result.renda_tributavel_anual);
@@ -748,33 +792,38 @@
 
     async accept(chosen) {
       if (!chosen.length) return;
-      const files = this.input.multiple ? chosen : chosen.slice(0, 1);
+      if (!this.input.multiple && chosen.length > 1) {
+        this.fail(new UiError("error.oneFile"));
+        return;
+      }
+      const files = chosen;
       const invalid = this.validate(files);
       if (invalid) {
         this.fail(invalid);
         return;
       }
       // Kept in memory so a language change can ask again for the same files.
-      const copies = [];
-      for (const file of files) {
+      const copies = Promise.all(files.map(async (file) => {
         try {
-          copies.push(new File([await file.arrayBuffer()], file.name, { type: file.type }));
+          return new File([await file.arrayBuffer()], file.name, { type: file.type });
         } catch (_error) {
-          this.fail(new UiError("error.fileRead", { name: file.name }));
-          return;
+          throw new UiError("error.fileRead", { name: file.name });
         }
-      }
-      this.show(() => files.map((file) => file.name).join(", "));
+      }));
+      const label = () => files.map((file) => file.name).join(", ");
       await load(this.slot, async () => {
-        const result = await postFiles(this.endpoint, copies);
+        this.show(label);
+        const result = await postFiles(this.endpoint, await copies);
         if (this.countEvents(result) === 0) throw new UiError("error.noEvents");
         return result;
       });
     }
 
     demo(path, body) {
-      this.show(() => t("drop.demoFile"));
-      return load(this.slot, () => postJson(path, body));
+      return load(this.slot, () => {
+        this.show(() => t("drop.demoFile"));
+        return postJson(path, body);
+      });
     }
 
     fail(error) {
@@ -798,12 +847,16 @@
 
     refresh() {
       const loaded = Boolean(this.label);
+      const hadFocus = this.node.contains(document.activeElement);
       this.node.classList.toggle("is-loaded", loaded);
       this.node.querySelector(".drop-loaded").hidden = !loaded;
       this.node.querySelector(".drop-names").textContent = loaded ? this.label() : "";
       const message = this.node.querySelector(".drop-error");
       message.hidden = !this.error;
       message.textContent = this.error ? errorText(this.error) : "";
+      if (hadFocus && !document.activeElement.getClientRects().length) {
+        (loaded ? this.node.querySelector('[data-drop-action="replace"]') : this.input).focus();
+      }
     }
   }
 
@@ -822,6 +875,7 @@
 
   function renderB3(result, slot) {
     const losses = result.prejuizo_acumulado;
+    const citations = [...new Set(result.meses.flatMap((item) => item.legal_basis))];
     const stat = (label, value) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
     paint(slot.target, html`
       ${demoNotice(result)}
@@ -872,7 +926,8 @@
           ]),
           empty: t("b3.noMonths"),
         })}
-      </div>`);
+      </div>
+      ${citations.length ? html`<div class="panel">${legalNotes(citations, "b3-legal")}</div>` : null}`);
   }
 
   function exportB3Csv() {
@@ -948,6 +1003,7 @@
           empty: t("cripto.noMonths"),
         })}
       </div>
+      <div class="panel">${legalNotes(result.legal_basis, "crypto-legal")}</div>
       ${holdings(result.bens_e_direitos)}`);
   }
 
@@ -1140,13 +1196,19 @@
   defineSlot("pgd", { render: renderPgd, onError: dropError("pgd"), onClear: () => drops.pgd.reset(), summary: () => t("nav.pgd") });
   defineSlot("audit", { render: renderAudit, summary: (data) => `${t("audit.findings")}: ${data.resumo.total}` });
   defineSlot("regras", { render: renderRules });
+  const dossierFrame = $("dossier-frame");
+  const printButton = document.querySelector('[data-action="print-dossier"]');
+  dossierFrame.addEventListener("load", () => {
+    const doc = dossierFrame.contentDocument;
+    printButton.disabled = doc?.documentElement?.lang !== lang || !doc.body?.querySelector("h1");
+  });
   defineSlot("dossier", {
     render: (text) => {
-      $("dossier-frame").srcdoc = text;
+      printButton.disabled = true;
+      dossierFrame.srcdoc = text;
       $("dossier").hidden = false;
     },
-    // The audit slot reports the failure; here the old document must not linger.
-    onError: () => { $("dossier").hidden = true; },
+    onError: () => { $("dossier-error").hidden = false; },
   });
 
   drops.b3 = new DropArea("b3", { endpoint: "/api/b3-upload", countEvents: (r) => r.eventos + r.acoes_corporativas + r.proventos });
@@ -1159,6 +1221,7 @@
 
   const actions = {
     "demo-simulador": () => {
+      simulateSoon.cancel();
       writeMoney("renda-mensal", "6500.00");
       setSlider("renda-mensal", "6500.00");
       setAnnualLinked(true);
@@ -1185,7 +1248,7 @@
       if (slots.dossier.data) download(t("audit.fileName", { year: YEAR }), slots.dossier.data, "text/html");
     },
     "print-dossier": () => {
-      const frame = $("dossier-frame").contentWindow;
+      const frame = dossierFrame.contentWindow;
       frame.focus();
       frame.print();
     },
@@ -1223,7 +1286,7 @@
     $("crumb-title").dataset.i18n = `nav.${name}`;
     [$("crumb-group"), $("crumb-title")].forEach((node) => { node.textContent = t(node.dataset.i18n); });
     labelNavigation();
-    if (name === "regras" && !slots.regras.request) loadRules();
+    if (name === "regras" && !slots.regras.data) loadRules();
     if (name === "deducoes" && !slots.deducoes.request) compareModels();
     if (!first) {
       setDrawer(false, false);
@@ -1242,6 +1305,7 @@
     root.dataset.drawer = open ? "open" : "closed";
     $("scrim").hidden = !open;
     $("stage").inert = open;
+    $("skip-link").inert = open;
     $("menu-button").setAttribute("aria-expanded", String(open));
     if (open) $("nav").querySelector('[aria-current="page"]').focus();
     else if (restoreFocus) $("menu-button").focus();
@@ -1277,14 +1341,19 @@
     document.querySelectorAll("[data-money]").forEach(reformatMoney);
     fieldErrors.forEach((key, input) => { $(`${input.id}-error`).textContent = t(key); });
     ["renda-mensal", "renda-anual", "dividendos"].forEach((id) => {
-      const { value } = parseMoney($(id).value);
+      const { value } = parseMoney($(id).value, id);
       if (value) setSlider(id, value);
     });
     Object.values(drops).forEach((drop) => drop.refresh());
     $("toast").classList.remove("is-on");
     $("toast").textContent = "";
     announce("");
-    Object.values(slots).forEach((slot) => { if (slot.request) load(slot.name, slot.request); });
+    clearWarnings();
+    Object.values(slots).forEach((slot) => {
+      if (!slot.request) return;
+      if (slot.target) slot.target.hidden = true;
+      load(slot.name, slot.request);
+    });
   }
 
   // ------------------------------------------------------------------ events
@@ -1343,7 +1412,10 @@
   $("alta-renda").addEventListener("change", () => {
     if (slots.simulador.data) renderSimulation(slots.simulador.data, slots.simulador);
   });
-  $("deducoes-form").addEventListener("input", compareSoon);
+  $("deducoes-form").addEventListener("input", () => {
+    editing("deducoes");
+    compareSoon();
+  });
   ["sim-form", "deducoes-form"].forEach((id) => $(id).addEventListener("submit", (event) => event.preventDefault()));
 
   $("menu-button").addEventListener("click", () => setDrawer(true));
@@ -1355,9 +1427,21 @@
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") setDrawer(false);
+    if (event.key !== "Tab" || root.dataset.drawer !== "open") return;
+    const first = $("drawer-close");
+    const last = $("nav").querySelector('[data-nav="regras"]');
+    if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
   });
   compactLayout.addEventListener("change", () => {
+    const sidebarFocus = $("sidebar").contains(document.activeElement);
     setDrawer(false, false);
+    if (compactLayout.matches && sidebarFocus) $("menu-button").focus();
+    if (!compactLayout.matches && (document.activeElement === $("menu-button") || document.activeElement === $("drawer-close"))) {
+      $("nav").querySelector('[aria-current="page"]').focus();
+    }
     labelNavigation();
   });
   $("rail-toggle").addEventListener("click", () => {
@@ -1381,7 +1465,7 @@
   setTheme(root.dataset.theme);
   setRail(root.dataset.rail === "1");
   document.querySelectorAll("[data-money]").forEach(reformatMoney);
-  ["renda-mensal", "renda-anual", "dividendos"].forEach((id) => setSlider(id, parseMoney($(id).value).value));
+  ["renda-mensal", "renda-anual", "dividendos"].forEach((id) => setSlider(id, parseMoney($(id).value, id).value));
   route();
   translatePage();
   root.dataset.booting = "0";

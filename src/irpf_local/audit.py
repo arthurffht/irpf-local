@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from irpf_local.darf import report_to_dict, run_b3
 from irpf_local.decimal_utils import ZERO, decimal_to_str, quantize_money, to_decimal
-from irpf_local.deducoes import comparar_modelos
+from irpf_local.deducoes import DEMO_DEDUCOES, comparar_modelos
 from irpf_local.demo_portfolio import write_demo_xlsx
 from irpf_local.demo_v040 import write_demo_cripto_csv, write_demo_exterior_csv
 from irpf_local.i18n import (
@@ -28,7 +29,7 @@ from irpf_local.cripto import assess_cripto_path
 from irpf_local.exterior import assess_exterior_path
 
 DISCLAIMER = (
-    "Checklist independente de risco de malha fina. "
+    "Lista independente de risco de malha fina. "
     "Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946."
 )
 
@@ -82,22 +83,20 @@ def run_audit(
     cripto_payload = None
     exterior_payload = None
     deducoes_payload = None
-    tmp_paths: list[Path] = []
 
     if demo:
         import tempfile
 
         tmp = tempfile.TemporaryDirectory(prefix="irpf-audit-demo-")
-        tmp_paths.append(Path(tmp.name))
         b3_files = [write_demo_xlsx(Path(tmp.name) / "demo-carteira.xlsx")]
         cripto_file = write_demo_cripto_csv(Path(tmp.name) / "demo-cripto.csv")
         exterior_file = write_demo_exterior_csv(Path(tmp.name) / "demo-exterior.csv")
-        from irpf_local.deducoes import DEMO_DEDUCOES, comparar_modelos
 
         demo_inputs = dict(DEMO_DEDUCOES)
         demo_inputs["despesas_medicas"] = "42000.00"
         deducoes_payload = comparar_modelos(**demo_inputs, lang=lang)
-        renda_anual = renda_anual or "650000.00"
+        if renda_anual is None:
+            renda_anual = "650000.00"
         demo_keep = tmp
     else:
         demo_keep = None
@@ -105,9 +104,11 @@ def run_audit(
     try:
         if b3_files:
             try:
-                darf_report = run_b3(list(b3_files))
+                darf_report = run_b3(list(b3_files), until=date(year, 12, 31))
                 b3_payload = report_to_dict(darf_report)
             except ValueError as exc:
+                if not str(exc).startswith(("insufficient position in ", "desdobramento de ", "grupamento de ")):
+                    raise
                 findings.append(
                     _finding(
                         "posicao_negativa",
@@ -122,7 +123,6 @@ def run_audit(
             if darf_report is not None:
                 pagos = {str(key): to_decimal(value, name=f"darf_pagos.{key}") for key, value in (darf_pagos or {}).items()}
                 minimo = to_decimal(rules["darf"]["valor_minimo"])
-                acumulado_visto = ZERO
                 for month in darf_report.meses:
                     if not month.ano_mes.startswith(f"{year:04d}-"):
                         continue
@@ -167,7 +167,6 @@ def run_audit(
                                 ganho=brl(month.ganho_acoes_tributavel),
                             )
                         )
-                    acumulado_visto = month.darf_acumulado_proximo
                 if darf_report.ledger is not None:
                     proventos = assess_proventos(darf_report.ledger.proventos, year=year, rules=rules)
                     for alerta in proventos.get("alertas_art_6a") or []:
@@ -183,24 +182,13 @@ def run_audit(
                                 irrf=brl(alerta["irrf_art_6a"]),
                             )
                         )
-                try:
-                    pgd_payload = build_pgd_report(
-                        list(b3_files),
-                        year=year,
-                        darf_report=darf_report,
-                        cripto_file=cripto_file,
-                        exterior_file=exterior_file,
-                        lang=lang,
-                    )
-                except TypeError:
-                    pgd_payload = build_pgd_report(
-                        list(b3_files), year=year, darf_report=darf_report, lang=lang
-                    )
 
         if cripto_file is not None:
             try:
                 cripto_payload = assess_cripto_path(cripto_file, year=year, lang=lang)
             except ValueError as exc:
+                if not str(exc).startswith("posição insuficiente em "):
+                    raise
                 findings.append(
                     _finding(
                         "cripto_posicao_negativa",
@@ -228,12 +216,26 @@ def run_audit(
                         )
 
         if exterior_file is not None:
-            exterior_payload = assess_exterior_path(
-                exterior_file,
-                year=year,
-                prejuizo_anterior=prejuizo_exterior_anterior,
-                lang=lang,
-            )
+            try:
+                exterior_payload = assess_exterior_path(
+                    exterior_file,
+                    year=year,
+                    prejuizo_anterior=prejuizo_exterior_anterior,
+                    lang=lang,
+                )
+            except ValueError as exc:
+                if not str(exc).startswith("posição insuficiente em "):
+                    raise
+                findings.append(
+                    _finding(
+                        "exterior_posicao_negativa",
+                        "alta",
+                        list(rules["lei_14754"]["legal_basis"]),
+                        lang,
+                        erro=localize_error(str(exc), lang),
+                    )
+                )
+        if exterior_payload is not None:
             imposto = to_decimal(exterior_payload["totais"]["imposto_a_pagar"])
             base = to_decimal(exterior_payload["totais"]["base_calculo"])
             if base > 0:
@@ -257,8 +259,22 @@ def run_audit(
                     )
                 )
 
+        # Assess each portfolio before building the combined forms. A missing
+        # position in one input must not suppress the other findings.
+        if darf_report is not None or cripto_payload is not None or exterior_payload is not None:
+            pgd_payload = build_pgd_report(
+                year=year,
+                darf_report=darf_report,
+                cripto_file=cripto_file if cripto_payload is not None else None,
+                exterior_file=exterior_file if exterior_payload is not None else None,
+                prejuizo_exterior_anterior=prejuizo_exterior_anterior,
+                lang=lang,
+            )
+
         if deducoes is not None and deducoes_payload is None:
-            renda = deducoes.get("renda_tributavel_anual") or renda_anual
+            renda = deducoes.get("renda_tributavel_anual")
+            if renda in (None, ""):
+                renda = renda_anual
             if renda is None:
                 raise ValueError("informe renda_tributavel_anual para auditar deduções")
             kwargs = dict(deducoes)
@@ -342,7 +358,7 @@ def run_audit(
             "cripto": cripto_payload,
             "exterior": exterior_payload,
             "deducoes": deducoes_payload,
-            "renda_anual": decimal_to_str(renda_check) if renda_check else None,
+            "renda_anual": decimal_to_str(renda_check) if renda_anual not in (None, "") else None,
             "legal_basis": [
                 "Lei nº 9.430/1996, art. 68",
                 "Lei nº 11.033/2004, art. 3º",
@@ -378,7 +394,7 @@ def render_audit_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str:
     if not payload["achados"]:
         lines.append(t("Nenhum risco objetivo foi sinalizado com os dados informados."))
     for item in payload["achados"]:
-        lines.append(f"[{t(item['severidade'])}] {item['titulo']}")
+        lines.append(f"[{t('média' if item['severidade'] == 'media' else item['severidade'])}] {item['titulo']}")
         lines.append(f"  {item['detalhe']}")
         lines.append(f"  {t('Remediação')}: {item['remediacao']}")
     lines.extend(["", payload["disclaimer"]])

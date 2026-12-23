@@ -39,7 +39,7 @@ def parse_json_object(raw: bytes) -> dict[str, Any]:
     if not raw:
         raise ApiError("corpo JSON vazio")
     try:
-        payload = json.loads(raw.decode("utf-8"), parse_float=_reject_json_float)
+        payload = json.loads(raw.decode("utf-8"), parse_float=_reject_json_float, parse_constant=_reject_json_float)
     except UnicodeDecodeError as exc:
         raise ApiError("JSON deve estar em UTF-8") from exc
     except json.JSONDecodeError as exc:
@@ -58,7 +58,10 @@ def _optional_money(payload: dict[str, Any], key: str) -> Decimal | None:
     if isinstance(value, int):
         return to_decimal(value, name=key)
     if isinstance(value, str):
-        return parse_decimal_text(value, name=key)
+        try:
+            return parse_decimal_text(value, name=key)
+        except ValueError as exc:
+            raise ApiError(str(exc)) from exc
     raise ApiError(f"{key} deve ser texto decimal")
 
 
@@ -233,7 +236,7 @@ def deducoes_payload(payload: dict[str, Any], *, lang: str = DEFAULT_LANG) -> di
         raise ApiError("informe renda_tributavel_anual")
     try:
         result = comparar_modelos(
-            renda_tributavel_anual=_optional_money({"renda": renda}, "renda") or renda,
+            renda_tributavel_anual=_optional_money({"renda": renda}, "renda"),
             dependentes=payload.get("dependentes", 0),
             despesas_medicas=_optional_money(payload, "despesas_medicas") or ZERO,
             despesas_educacao=payload.get("despesas_educacao"),
@@ -356,7 +359,7 @@ def rules_payload(*, lang: str = DEFAULT_LANG) -> dict[str, Any]:
             "instrucao": (
                 "As regras de 2026 viajam dentro do pacote instalado. "
                 "Para conferir a versão e as instruções de atualização, execute irpf-local update. "
-                "A consulta online só ocorre com irpf-local update --check-online."
+                "A consulta pela rede só ocorre com irpf-local update --check-online."
             ),
         },
     }

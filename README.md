@@ -3,7 +3,7 @@
 **Brazilian personal income tax, calculated on your own machine.** Why upload B3 spreadsheets, CPF, salary, and crypto history to a paid cloud service when Python's standard library can run the same math locally?
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
-[![Release v0.5.0](https://img.shields.io/github/v/release/arthurffht/irpf-local?label=release)](https://github.com/arthurffht/irpf-local/releases/tag/v0.5.0)
+[![Latest release](https://img.shields.io/github/v/release/arthurffht/irpf-local?label=release)](https://github.com/arthurffht/irpf-local/releases)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](pyproject.toml)
@@ -60,11 +60,7 @@ pip install git+https://github.com/arthurffht/irpf-local.git
 irpf-local ui
 ```
 
-Prebuilt `irpf_local-0.5.0-py3-none-any.whl` and `irpf_local-0.5.0.tar.gz` are attached to [GitHub Releases v0.5.0](https://github.com/arthurffht/irpf-local/releases/tag/v0.5.0):
-
-```bash
-pip install https://github.com/arthurffht/irpf-local/releases/download/v0.5.0/irpf_local-0.5.0-py3-none-any.whl
-```
+Find available wheels and source archives on [GitHub Releases](https://github.com/arthurffht/irpf-local/releases).
 
 From a clone:
 
@@ -77,6 +73,8 @@ python -m pip install .
 `irpf-local ui` starts a loopback server on `127.0.0.1:8765` (or the next free port) and opens Caderno Fiscal. Use `--no-open` to skip the browser, `--port` to choose a port, and keep `--host` on loopback. The page loads no fonts, CDNs, or analytics.
 
 The `PT-BR | EN` switch in the top bar changes the whole interface, server messages, and the printable dossier. The first visit follows the browser language; `?lang=en` or `?lang=pt` in the address overrides it.
+
+The Audit page and its printable dossier use demo data only. They do not read files loaded on other pages. Run `irpf-local audit --help` in a terminal to check your own files.
 
 Then run the synthetic demos:
 
@@ -105,7 +103,7 @@ irpf-local update
 | Math | Opaque | Binary floats and copy-paste | **`decimal.Decimal`; `float` is rejected** |
 | Legal trail | Rarely cited per line | Usually none | **`legal_basis` on every calculation** |
 | Runtime | Vendor stack | Excel / LibreOffice | **0 third-party runtime dependencies** |
-| Tests | Closed | None | **102 tests · Ubuntu, macOS, Windows · Python 3.11–3.13** |
+| Tests | Closed | None | **113 tests · Ubuntu, macOS, Windows · Python 3.11–3.13** |
 | Platforms | Browser / vendor app | Spreadsheet | **Linux, macOS, Windows, Termux** |
 
 ## Capabilities · v0.5.0
@@ -125,7 +123,7 @@ irpf-local update
 - Core and default CLI make **zero network calls**. Tests include a socket guard.
 - `irpf-local ui` binds to loopback, checks the `Host` header, requires a per-process token on `POST /api/*`, and sends a strict Content-Security-Policy with no inline scripts or styles.
 - Every computed item carries a `legal_basis` citation. If `rules check` fails, the calculator stops.
-- **102** automated tests run on Ubuntu, macOS, and Windows across Python 3.11, 3.12, and 3.13.
+- **113** automated tests run on Ubuntu, macOS, and Windows across Python 3.11, 3.12, and 3.13.
 - Tests and demos use synthetic data only. Real brokerage files never belong in the repository.
 - `irpf-local update --check-online` is the only opt-in network check.
 

@@ -55,7 +55,7 @@ def text_field(row: dict[str, Any], *keys: str, default: str = "") -> str:
 def load_records(path: Path) -> list[dict[str, Any]]:
     suffix = path.suffix.lower()
     if suffix == ".json":
-        payload = json.loads(path.read_text(encoding="utf-8"), parse_float=_reject_json_float)
+        payload = json.loads(path.read_text(encoding="utf-8"), parse_float=_reject_json_float, parse_constant=_reject_json_float)
         if isinstance(payload, dict):
             for key in ("operacoes", "eventos", "registros", "items"):
                 if key in payload:

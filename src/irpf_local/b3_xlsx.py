@@ -199,11 +199,11 @@ def _looks_like_header(row: list[str]) -> bool:
 def _header_map(header: list[str]) -> dict[str, int]:
     mapping: dict[str, int] = {}
     aliases = {
-        "data": ("data do negócio", "data do negocio", "data negócio", "data", "data pregão", "data pregao"),
-        "lado": ("tipo de movimentação", "tipo de movimentacao", "c/v", "lado", "movimentação", "movimentacao"),
+        "data": ("data do negócio", "data do negocio", "data negócio", "data", "data pregão", "data pregao", "date"),
+        "lado": ("tipo de movimentação", "tipo de movimentacao", "c/v", "lado", "movimentação", "movimentacao", "side"),
         "mercado": ("mercado", "tipo mercado", "tipo de mercado"),
         "prazo": ("prazo/vencimento", "prazo", "vencimento"),
-        "instituicao": ("instituição", "instituicao", "corretora"),
+        "instituicao": ("instituição", "instituicao", "corretora", "broker"),
         "ticker": (
             "código de negociação",
             "codigo de negociacao",
@@ -214,10 +214,10 @@ def _header_map(header: list[str]) -> dict[str, int]:
             "codigo",
             "produto",
         ),
-        "quantidade": ("quantidade", "qtde", "qtd"),
-        "preco": ("preço", "preco", "preço / ajuste", "preco / ajuste", "preço médio"),
+        "quantidade": ("quantidade", "qtde", "qtd", "quantity"),
+        "preco": ("preço", "preco", "preço / ajuste", "preco / ajuste", "preço médio", "price"),
         "valor": ("valor", "valor da operação", "valor da operacao", "valor operação"),
-        "taxas": ("taxas", "taxa", "corretagem", "custos", "emolumentos"),
+        "taxas": ("taxas", "taxa", "corretagem", "custos", "emolumentos", "fees"),
         "obs": ("obs", "obs.", "observação", "observacao", "d/c"),
         "tipo": ("tipo", "evento", "tipo de evento", "tipo de movimentação", "tipo de movimentacao"),
         "fator": ("fator", "proporcao", "proporção", "ratio"),

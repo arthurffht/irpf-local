@@ -28,7 +28,11 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Two uploaded files with the same name no longer overwrite each other.
 - Amounts typed as `4.000,00` are accepted in every field, and cents are no longer dropped.
 - A refused `POST` no longer leaves its body to be read as the next request on the same connection.
-- The dossier shows Sim/Não instead of `True`/`False`.
+- The dossier shows localized yes/no labels and identifies synthetic examples. Downloaded copies keep their own restrictive content security policy.
+- Annual income and deduction audits work without demo data. An insufficient position no longer blocks the remaining portfolios in a combined audit.
+- The drawer keeps keyboard focus, narrow screens wrap large savings, and invalid edits clear outdated results and warnings.
+- Upload labels match accepted column names in both languages. Localized API errors no longer include raw diagnostics.
+- Financial inputs reject non-finite numbers, including JSON constants.
 
 ## [0.4.0] - 2026-12-23
 

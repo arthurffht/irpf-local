@@ -58,7 +58,7 @@ def load_posicao_inicial(path: Path | None) -> dict[str, Position]:
     positions: dict[str, Position] = {}
     if path is None:
         return positions
-    payload = json.loads(path.read_text(encoding="utf-8"), parse_float=_reject_float)
+    payload = json.loads(path.read_text(encoding="utf-8"), parse_float=_reject_float, parse_constant=_reject_float)
     if not isinstance(payload, dict):
         raise ValueError("posicao_inicial.json must be an object keyed by ticker")
     for ticker, raw in payload.items():

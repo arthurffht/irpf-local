@@ -71,7 +71,7 @@
         </div>
       </nav>
       <div class="sidebar-foot">
-        <p class="local-pill" data-i18n-title="status.hint" title="Os cálculos rodam neste computador. Nenhum dado sai dele."><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="status.local">127.0.0.1 · Offline · Zero-PII</span></p>
+        <p class="local-pill" data-i18n-title="status.hint" title="Os cálculos rodam neste computador. Nenhum dado sai dele."><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="status.local">127.0.0.1 · Sem rede</span></p>
         <div class="foot-row">
           <span class="version">v__IRPF_VERSION__</span>
           <button type="button" class="icon-button rail-toggle" id="rail-toggle" aria-controls="sidebar" aria-expanded="true" data-i18n-aria-label="nav.collapse" aria-label="Recolher menu">
@@ -239,12 +239,12 @@
             <div class="drop-columns">
               <h3 data-i18n="drop.columns">Colunas esperadas</h3>
               <ul>
-                <li><code lang="pt-BR">Data do Negócio</code><span data-i18n="b3.col.date">data, DD/MM/AAAA</span></li>
-                <li><code lang="pt-BR">Tipo de Movimentação</code><span data-i18n="b3.col.side">Compra ou Venda</span></li>
-                <li><code lang="pt-BR">Código de Negociação</code><span data-i18n="b3.col.ticker">ticker, como PETR4</span></li>
-                <li><code lang="pt-BR">Quantidade</code><span data-i18n="b3.col.qty">número de ações ou cotas</span></li>
-                <li><code lang="pt-BR">Preço</code><span data-i18n="b3.col.price">preço unitário</span></li>
-                <li><code lang="pt-BR">Instituição</code><span data-i18n="b3.col.inst">corretora (opcional)</span></li>
+                <li><code data-i18n="column.b3_date">Data do Negócio</code><span data-i18n="b3.col.date">data, DD/MM/AAAA</span></li>
+                <li><code data-i18n="column.b3_side">Tipo de Movimentação</code><span data-i18n="b3.col.side">Compra ou Venda</span></li>
+                <li><code data-i18n="column.b3_ticker">Código de Negociação</code><span data-i18n="b3.col.ticker">código, como PETR4</span></li>
+                <li><code data-i18n="column.b3_quantity">Quantidade</code><span data-i18n="b3.col.qty">número de ações ou cotas</span></li>
+                <li><code data-i18n="column.b3_price">Preço</code><span data-i18n="b3.col.price">preço unitário</span></li>
+                <li><code data-i18n="column.b3_broker">Instituição</code><span data-i18n="b3.col.inst">corretora (opcional)</span></li>
               </ul>
             </div>
             <div class="drop-loaded" hidden>
@@ -278,12 +278,12 @@
             <div class="drop-columns">
               <h3 data-i18n="drop.columns">Colunas esperadas</h3>
               <ul>
-                <li><code lang="pt-BR">data</code><span data-i18n="cripto.col.date">AAAA-MM-DD ou DD/MM/AAAA</span></li>
-                <li><code lang="pt-BR">ativo</code><span data-i18n="cripto.col.asset">BTC, ETH, USDT…</span></li>
-                <li><code lang="pt-BR">operacao</code><span data-i18n="cripto.col.op">compra ou venda</span></li>
-                <li><code lang="pt-BR">quantidade</code><span data-i18n="cripto.col.qty">quantidade</span></li>
-                <li><code lang="pt-BR">preco_unitario</code><span data-i18n="cripto.col.price">preço unitário em reais</span></li>
-                <li><code lang="pt-BR">taxas</code><span data-i18n="cripto.col.fees">taxas em reais</span></li>
+                <li><code data-i18n="column.date">data</code><span data-i18n="cripto.col.date">AAAA-MM-DD ou DD/MM/AAAA</span></li>
+                <li><code data-i18n="column.asset">ativo</code><span data-i18n="cripto.col.asset">BTC, ETH, USDT…</span></li>
+                <li><code data-i18n="column.side">operacao</code><span data-i18n="cripto.col.op">compra ou venda</span></li>
+                <li><code data-i18n="column.quantity">quantidade</code><span data-i18n="cripto.col.qty">quantidade</span></li>
+                <li><code data-i18n="column.unit_price">preco_unitario</code><span data-i18n="cripto.col.price">preço unitário em reais</span></li>
+                <li><code data-i18n="column.fees">taxas</code><span data-i18n="cripto.col.fees">taxas em reais</span></li>
               </ul>
             </div>
             <div class="drop-loaded" hidden>
@@ -311,16 +311,16 @@
             <div class="drop-columns">
               <h3 data-i18n="drop.columns">Colunas esperadas</h3>
               <ul>
-                <li><code lang="pt-BR">ticker</code><span data-i18n="ext.col.ticker">AAPL, VOO…</span></li>
-                <li><code lang="pt-BR">pais</code><span data-i18n="ext.col.country">país, como US</span></li>
-                <li><code lang="pt-BR">operacao</code><span data-i18n="ext.col.op">compra, venda ou dividendo</span></li>
-                <li><code lang="pt-BR">data</code><span data-i18n="ext.col.date">AAAA-MM-DD ou DD/MM/AAAA</span></li>
-                <li><code lang="pt-BR">quantidade</code><span data-i18n="ext.col.qty">quantidade</span></li>
-                <li><code lang="pt-BR">preco</code><span data-i18n="ext.col.price">preço em moeda estrangeira</span></li>
-                <li><code lang="pt-BR">moeda</code><span data-i18n="ext.col.currency">USD, EUR…</span></li>
-                <li><code lang="pt-BR">ptax</code><span data-i18n="ext.col.ptax">cotação do Banco Central na data</span></li>
-                <li><code lang="pt-BR">imposto_exterior</code><span data-i18n="ext.col.tax">imposto retido fora, na moeda</span></li>
-                <li><code lang="pt-BR">taxas</code><span data-i18n="ext.col.fees">taxas, na moeda</span></li>
+                <li><code data-i18n="column.ticker">ativo</code><span data-i18n="ext.col.ticker">AAPL, VOO…</span></li>
+                <li><code data-i18n="column.country">pais</code><span data-i18n="ext.col.country">país, como US</span></li>
+                <li><code data-i18n="column.side">operacao</code><span data-i18n="ext.col.op">compra, venda ou dividendo</span></li>
+                <li><code data-i18n="column.date">data</code><span data-i18n="ext.col.date">AAAA-MM-DD ou DD/MM/AAAA</span></li>
+                <li><code data-i18n="column.quantity">quantidade</code><span data-i18n="ext.col.qty">quantidade</span></li>
+                <li><code data-i18n="column.price">preco</code><span data-i18n="ext.col.price">preço em moeda estrangeira</span></li>
+                <li><code data-i18n="column.currency">moeda</code><span data-i18n="ext.col.currency">USD, EUR…</span></li>
+                <li><code data-i18n="column.ptax">ptax</code><span data-i18n="ext.col.ptax">cotação do Banco Central na data</span></li>
+                <li><code data-i18n="column.withholding">imposto_exterior</code><span data-i18n="ext.col.tax">imposto retido fora, na moeda</span></li>
+                <li><code data-i18n="column.fees">taxas</code><span data-i18n="ext.col.fees">taxas, na moeda</span></li>
               </ul>
             </div>
             <div class="drop-loaded" hidden>
@@ -354,12 +354,12 @@
             <div class="drop-columns">
               <h3 data-i18n="drop.columns">Colunas esperadas</h3>
               <ul>
-                <li><code lang="pt-BR">Data do Negócio</code><span data-i18n="b3.col.date">data, DD/MM/AAAA</span></li>
-                <li><code lang="pt-BR">Tipo de Movimentação</code><span data-i18n="b3.col.side">Compra ou Venda</span></li>
-                <li><code lang="pt-BR">Código de Negociação</code><span data-i18n="b3.col.ticker">ticker, como PETR4</span></li>
-                <li><code lang="pt-BR">Quantidade</code><span data-i18n="b3.col.qty">número de ações ou cotas</span></li>
-                <li><code lang="pt-BR">Preço</code><span data-i18n="b3.col.price">preço unitário</span></li>
-                <li><code lang="pt-BR">Instituição</code><span data-i18n="b3.col.inst">corretora (opcional)</span></li>
+                <li><code data-i18n="column.b3_date">Data do Negócio</code><span data-i18n="b3.col.date">data, DD/MM/AAAA</span></li>
+                <li><code data-i18n="column.b3_side">Tipo de Movimentação</code><span data-i18n="b3.col.side">Compra ou Venda</span></li>
+                <li><code data-i18n="column.b3_ticker">Código de Negociação</code><span data-i18n="b3.col.ticker">código, como PETR4</span></li>
+                <li><code data-i18n="column.b3_quantity">Quantidade</code><span data-i18n="b3.col.qty">número de ações ou cotas</span></li>
+                <li><code data-i18n="column.b3_price">Preço</code><span data-i18n="b3.col.price">preço unitário</span></li>
+                <li><code data-i18n="column.b3_broker">Instituição</code><span data-i18n="b3.col.inst">corretora (opcional)</span></li>
               </ul>
             </div>
             <div class="drop-loaded" hidden>
@@ -375,7 +375,7 @@
 
         <section id="workspace-audit" class="workspace" hidden aria-labelledby="titulo-audit">
           <div class="page-head">
-            <div><h1 id="titulo-audit" data-i18n="nav.audit">Auditoria &amp; Dossiê</h1><p data-i18n="audit.subtitle">Riscos de malha fina com base legal e próximo passo, reunidos em um dossiê para imprimir.</p></div>
+            <div><h1 id="titulo-audit" data-i18n="nav.audit">Auditoria &amp; Dossiê</h1><p data-i18n="audit.subtitle">Demonstração com dados fictícios. Para auditar seus arquivos, use irpf-local audit no terminal.</p></div>
             <div class="page-actions"><button type="button" class="button primary" data-action="demo-audit"><svg class="icon" aria-hidden="true"><use href="#i-demo"/></svg><span data-i18n="common.demo">Carregar demonstração</span></button></div>
           </div>
           <div class="empty" id="audit-empty">
@@ -384,9 +384,10 @@
             <p data-i18n="audit.emptyText">Rode a demonstração para ver os achados por severidade e o dossiê de um contribuinte fictício. Para auditar os seus arquivos, use irpf-local audit no terminal.</p>
           </div>
           <div class="results" id="audit-results" data-slot="audit"></div>
+          <p class="notice danger" id="dossier-error" role="alert" hidden data-i18n="error.dossier">Não foi possível carregar o dossiê. Tente novamente.</p>
           <div class="panel dossier" id="dossier" hidden>
             <div class="section-head">
-              <div><h2 data-i18n="audit.dossier">Dossiê para impressão</h2><p data-i18n="audit.dossierNote">Documento único em HTML, no idioma da interface.</p></div>
+              <div><h2 data-i18n="audit.dossier">Dossiê para impressão</h2><p data-i18n="audit.dossierNote">Demonstração em HTML, no idioma da interface.</p></div>
               <div class="page-actions">
                 <button type="button" class="button" data-action="download-dossier"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="audit.download">Baixar HTML</span></button>
                 <button type="button" class="button primary" data-action="print-dossier"><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg><span data-i18n="audit.print">Imprimir ou salvar PDF</span></button>

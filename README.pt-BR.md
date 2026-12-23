@@ -3,7 +3,7 @@
 **IRPF brasileiro na sua máquina.** Por que entregar planilha da B3, CPF, salário e histórico de cripto a um aplicativo pago na nuvem, se a biblioteca padrão do Python faz a mesma conta no seu computador?
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
-[![Versão v0.5.0](https://img.shields.io/github/v/release/arthurffht/irpf-local?label=vers%C3%A3o)](https://github.com/arthurffht/irpf-local/releases/tag/v0.5.0)
+[![Última versão](https://img.shields.io/github/v/release/arthurffht/irpf-local?label=vers%C3%A3o)](https://github.com/arthurffht/irpf-local/releases)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
 [![Zero dependências](https://img.shields.io/badge/depend%C3%AAncias-zero-brightgreen.svg)](pyproject.toml)
@@ -60,11 +60,7 @@ pip install git+https://github.com/arthurffht/irpf-local.git
 irpf-local ui
 ```
 
-Os arquivos `irpf_local-0.5.0-py3-none-any.whl` e `irpf_local-0.5.0.tar.gz` estão nas [publicações v0.5.0 do GitHub](https://github.com/arthurffht/irpf-local/releases/tag/v0.5.0):
-
-```bash
-pip install https://github.com/arthurffht/irpf-local/releases/download/v0.5.0/irpf_local-0.5.0-py3-none-any.whl
-```
+Consulte as [publicações no GitHub](https://github.com/arthurffht/irpf-local/releases) para baixar os pacotes já publicados.
 
 A partir de um clone:
 
@@ -77,6 +73,8 @@ python -m pip install .
 `irpf-local ui` sobe um servidor em `127.0.0.1:8765` (ou na próxima porta livre) e abre o Caderno Fiscal. Use `--no-open` para não abrir o navegador, `--port` para escolher a porta e mantenha `--host` em `127.0.0.1`. A página não carrega fontes, redes de distribuição nem métricas de uso.
 
 O seletor `PT-BR | EN` na barra superior troca a interface inteira, as mensagens do servidor e o dossiê. A primeira visita segue o idioma do navegador; `?lang=pt` ou `?lang=en` no endereço tem prioridade.
+
+A página de Auditoria usa apenas dados fictícios, inclusive no dossiê. Ela não lê arquivos enviados nas outras páginas. Para verificar seus próprios dados, execute `irpf-local audit --help` no terminal.
 
 Depois rode as demonstrações sintéticas:
 
@@ -104,7 +102,7 @@ irpf-local update
 | Conta | Opaca | `float` binário e copia-e-cola | **`decimal.Decimal`; `float` é rejeitado** |
 | Base legal | Quase nunca citada linha a linha | Em geral nenhuma | **`legal_basis` em cada cálculo** |
 | Execução | Pilha do fornecedor | Excel / LibreOffice | **0 dependências de execução de terceiros** |
-| Testes | Fechados | Nenhum | **102 testes · Ubuntu, macOS, Windows · Python 3.11–3.13** |
+| Testes | Fechados | Nenhum | **113 testes · Ubuntu, macOS, Windows · Python 3.11–3.13** |
 | Plataformas | Navegador / aplicativo do fornecedor | Planilha | **Linux, macOS, Windows, Termux** |
 
 ## O que a v0.5.0 faz
@@ -124,7 +122,7 @@ irpf-local update
 - O núcleo e a linha de comando padrão fazem **zero chamadas de rede**. Os testes incluem uma trava de soquete.
 - `irpf-local ui` escuta só em `127.0.0.1`, confere o cabeçalho `Host`, exige um token por processo em `POST /api/*` e envia uma política de segurança de conteúdo estrita.
 - Cada item calculado traz citação em `legal_basis`. Se `rules check` falhar, a calculadora para.
-- **102** testes automatizados rodam em Ubuntu, macOS e Windows, no Python 3.11, 3.12 e 3.13.
+- **113** testes automatizados rodam em Ubuntu, macOS e Windows, no Python 3.11, 3.12 e 3.13.
 - Testes e demonstrações usam só dados sintéticos. Planilha real de corretora não entra no repositório.
 - `irpf-local update --check-online` é a única consulta de rede, e só com autorização explícita.
 

@@ -308,8 +308,8 @@ def render_pgd_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str:
     for item in payload["bens_e_direitos"]:
         lines.append(
             f"{t('Grupo')} {item['grupo']} {t('Código')} {item['codigo']} · {item['ticker']} · "
-            f"{t('qtd')} {item['quantidade']} · {t('custo médio')} {decimal_to_str(quantize_money(to_decimal(item['custo_medio'], name='custo_medio')))} · "
-            f"{t('situação')} {item['situacao_31_12']}"
+            f"{t('qtd')} {format_qty(item['quantidade'], lang)} · {t('custo médio')} {format_brl(item['custo_medio'], lang)} · "
+            f"{t('situação')} {format_brl(item['situacao_31_12'], lang)}"
         )
         if "discriminacao_traduzida" in item:
             lines.append(f"{t('Discriminação')}: {item['discriminacao_traduzida']}")
@@ -318,12 +318,12 @@ def render_pgd_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str:
             lines.append(f"{t('Discriminação')}: {item['discriminacao']}")
     lines.extend(["", t("RENDIMENTOS ISENTOS E NÃO TRIBUTÁVEIS")])
     for item in payload["rendimentos_isentos"]:
-        lines.append(f"{t('Código')} {item['codigo']} · {item['descricao']}: {item['valor']}")
+        lines.append(f"{t('Código')} {item['codigo']} · {item['descricao']}: {format_brl(item['valor'], lang)}")
     lines.extend(["", t("RENDIMENTOS SUJEITOS À TRIBUTAÇÃO EXCLUSIVA/DEFINITIVA")])
     for item in payload["rendimentos_exclusivos"]:
         lines.append(
             f"{t('Código')} {item['codigo']} · {item['descricao']}: "
-            f"{t('bruto')} {item['valor_bruto']} · {t('líquido')} {item['valor_liquido']} · IRRF {item['irrf']}"
+            f"{t('bruto')} {format_brl(item['valor_bruto'], lang)} · {t('líquido')} {format_brl(item['valor_liquido'], lang)} · IRRF {format_brl(item['irrf'], lang)}"
         )
     lines.extend(["", t("RENDA VARIÁVEL — mês a mês")])
     if not payload["renda_variavel"]:
@@ -333,27 +333,27 @@ def render_pgd_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str:
         day = month["day_trade"]
         fii = month["fii_fiagro"]
         lines.append(
-            f"{month['ano_mes']} · {t('comuns')} {comuns['resultado']} "
-            f"({t('prejuízo acum.')} {comuns['prejuizo_acumulado']}) · "
-            f"day trade {day['resultado']} "
-            f"({t('prejuízo acum.')} {day['prejuizo_acumulado']}) · "
-            f"FII/Fiagro {fii['resultado']} "
-            f"({t('prejuízo acum.')} {fii['prejuizo_acumulado']}) · "
-            f"{t('IRRF dedo-duro')} {month['irrf_dedo_duro']} · "
-            f"DARF 6015 {month['darf_6015']}"
+            f"{month['ano_mes']} · {t('comuns')} {format_brl(comuns['resultado'], lang)} "
+            f"({t('prejuízo acum.')} {format_brl(comuns['prejuizo_acumulado'], lang)}) · "
+            f"{t('Operações no dia')} {format_brl(day['resultado'], lang)} "
+            f"({t('prejuízo acum.')} {format_brl(day['prejuizo_acumulado'], lang)}) · "
+            f"FII/Fiagro {format_brl(fii['resultado'], lang)} "
+            f"({t('prejuízo acum.')} {format_brl(fii['prejuizo_acumulado'], lang)}) · "
+            f"{t('IRRF dedo-duro')} {format_brl(month['irrf_dedo_duro'], lang)} · "
+            f"DARF 6015 {format_brl(month['darf_6015'], lang)}"
         )
     if payload.get("cripto"):
         lines.extend(["", t("CRIPTOATIVOS — GANHO DE CAPITAL")])
         lines.append(
-            f"{t('Imposto anual')} {payload['cripto']['totais']['imposto_devido']} · "
-            f"{t('ganho isento')} {payload['cripto']['totais']['ganho_isento']}"
+            f"{t('Imposto anual')} {format_brl(payload['cripto']['totais']['imposto_devido'], lang)} · "
+            f"{t('ganho isento')} {format_brl(payload['cripto']['totais']['ganho_isento'], lang)}"
         )
     if payload.get("exterior"):
         lines.extend(["", t("APLICAÇÕES NO EXTERIOR — LEI Nº 14.754/2023")])
         totais_ext = payload["exterior"]["totais"]
         lines.append(
-            f"{t('Base')} {totais_ext['base_calculo']} · {t('imposto a pagar')} {totais_ext['imposto_a_pagar']} · "
-            f"{t('crédito exterior')} {totais_ext['credito_imposto_exterior']}"
+            f"{t('Base')} {format_brl(totais_ext['base_calculo'], lang)} · {t('imposto a pagar')} {format_brl(totais_ext['imposto_a_pagar'], lang)} · "
+            f"{t('crédito exterior')} {format_brl(totais_ext['credito_imposto_exterior'], lang)}"
         )
     alertas = payload["proventos"].get("alertas_art_6a") or []
     lines.extend(["", t("LEI Nº 15.270/2025, ART. 6º-A — DIVIDENDOS POR PAGADOR")])
@@ -362,7 +362,7 @@ def render_pgd_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str:
     for alerta in alertas:
         lines.append(
             f"{alerta['ano_mes']} · {alerta['pagador']} · "
-            f"{t('dividendos')} {alerta['dividendos']} · {t('IRRF 10% estimado')} {alerta['irrf_art_6a']}"
+            f"{t('dividendos')} {format_brl(alerta['dividendos'], lang)} · {t('IRRF 10% estimado')} {format_brl(alerta['irrf_art_6a'], lang)}"
         )
     lines.extend(["", payload["disclaimer"]])
     return "\n".join(lines) + "\n"
