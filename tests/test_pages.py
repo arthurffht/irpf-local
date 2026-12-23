@@ -1,5 +1,7 @@
 import base64
+import gzip
 import hashlib
+import re
 import io
 import json
 import tarfile
@@ -19,6 +21,58 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PagesTests(unittest.TestCase):
+    def check_landing(self, output):
+        from irpf_local.rules_loader import load_rules
+
+        assets = {name: (output / name).read_bytes()
+                  for name in ("index.html", "landing.css", "landing.js", "icon.svg")}
+        html = assets["index.html"].decode()
+        self.assertIn('href="./app/"', html)
+        for path in ("./app/styles.css", "./app/boot.js", "pyodide"):
+            self.assertNotIn(path, html.lower())
+        self.assertNotIn(b"visibility: hidden", assets["landing.css"])
+        self.assertLess(sum(len(gzip.compress(data)) for data in assets.values()), 35000)
+        script = assets["landing.js"].decode()
+        self.assertNotIn("pyodide", script.lower())
+        self.assertIn("prefetch", script)
+        self.assertIn('type="range"', html)
+        self.assertIn('inputmode="decimal"', html)
+        self.assertIn("prefers-reduced-motion", script)
+        preview = json.loads(re.search(r"const rules = (.+);", script).group(1))
+        rules = load_rules()
+        self.assertEqual(preview["brackets"], rules["tabela_progressiva_mensal"])
+        self.assertEqual(preview["discount"], rules["desconto_simplificado"]["mensal"])
+        for key in ("coeficiente", "parcela", "isencao_efetiva_ate", "faixa_linear_ate"):
+            self.assertEqual(preview[key], rules["lei_15270"]["art_3a"][key])
+
+    def check_worker(self, app):
+        worker = (app / "sw.js").read_text(encoding="utf-8")
+        self.assertNotIn("__REVISION__", worker)
+        self.assertNotRegex(worker, r"""cache\s*:\s*["']reload""")
+        install = worker.split('addEventListener("activate"')[0]
+        self.assertIn("cache.addAll(shell)", install)
+        for path in ("pyodide.asm.wasm", "python_stdlib.zip", "irpf_local.zip", "pyodide.asm.js"):
+            self.assertNotIn(path, install)
+            self.assertIn(path, worker)
+        self.assertIn("cache.put(", worker)
+        self.assertIn("hit && runtime.includes(path)", worker)
+        self.assertIn("event.waitUntil(refresh", worker)
+
+    def test_sidebar_and_palette(self):
+        pages = ROOT / "scripts/pages"
+        css = (ROOT / "src/irpf_local/web/styles.css").read_text(encoding="utf-8")
+        self.assertNotIn(".local-pill::after", (pages / "pages.css").read_text(encoding="utf-8"))
+        for selector in (".sidebar", ".sidebar-foot"):
+            self.assertRegex(css, re.escape(selector) + r"\s*\{[^}]*overflow-x:\s*hidden")
+        bridge = (pages / "pyodide-bridge.js").read_text(encoding="utf-8")
+        for label in ("No navegador · Local", "In browser · Local"):
+            self.assertIn(label, bridge)
+        landing = (pages / "landing.css").read_text(encoding="utf-8")
+        tokens = re.findall(r"--[\w-]+: #[A-F0-9]{6};", landing)
+        self.assertEqual(len(tokens), 28)
+        for token in tokens:
+            self.assertIn(token, css)
+
     def test_bundle(self):
         # Keep unit tests offline. The deployment build verifies the real runtime.
         with patch.object(sys, "path", [str(ROOT), *sys.path]):
@@ -38,7 +92,8 @@ class PagesTests(unittest.TestCase):
                 output = Path(tmp)
                 build_pages.build(output, archive)
                 app = output / "app"
-                self.assertIn('./app/', (output / "index.html").read_text(encoding="utf-8"))
+                self.check_landing(output)
+                self.check_worker(app)
                 for name in (*build_pages.RUNTIME_FILES, "index.html", "pyodide-bridge.js", "sw.js", "manifest.webmanifest"):
                     self.assertTrue((app / name).stat().st_size)
                 self.assertEqual(json.loads((app / "manifest.webmanifest").read_bytes())["scope"], "./")
