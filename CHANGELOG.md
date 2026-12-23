@@ -7,6 +7,21 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+### Added
+
+- `irpf-local deducoes` and the Caderno Fiscal **Completa vs. Simplificada** tab: desconto simplificado de 20% limitado a R$ 17.640,00, deduções legais (dependentes, saúde, educação, INSS, PGBL, pensão judicial e livro-caixa), redução anual do art. 11-A, IRRF/carnê-leão, imposto a pagar ou a restituir, alíquota efetiva e recomendação automática.
+- `irpf-local cripto` for Brazilian-custody crypto: moving weighted-average cost, R$ 35.000,00 monthly exemption cliff, progressive capital-gains rates, DARF 4600, and PGD grupo 08 holdings.
+- `irpf-local exterior` for Lei nº 14.754/2023: user-supplied PTAX, average cost in foreign currency and BRL, annual 15% tax, loss offset and carry-forward, and foreign-tax credit capped at the Brazilian 15% liability.
+- `irpf-local audit` malha fina detector with severity, `legal_basis`, and remediation, plus `irpf-local audit --demo --export-html dossie.html` for a self-contained printable dossier.
+- Caderno Fiscal tabs **Cripto & Exterior** and **Auditoria & Dossiê**, including print/PDF and HTML download, and PGD integration of crypto and foreign year-end positions.
+- Caderno Fiscal visual overhaul: Papel Moeda / Tinta Escura palettes, editorial type, fluid layout from 360px to wide desktop, reduced-motion support, comparison bars, and printable dossier styling.
+
+### Fixed
+
+- Release workflow job **GitHub Release** now checks out the repository and passes `--repo` so `gh release` can publish wheel and sdist assets.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

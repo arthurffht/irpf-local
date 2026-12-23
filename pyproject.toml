@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "irpf-local"
-version = "0.3.0"
-description = "Local-first, zero-dependency Brazilian IRPF calculator for B3 average cost, DARF 6015, PGD fichas, corporate actions, proventos, and Lei 15.270/2025 simulation."
+version = "0.4.0"
+description = "Local-first, zero-dependency Brazilian IRPF calculator for B3 average cost, DARF 6015, PGD fichas, Completa vs Simplificada, crypto, foreign investments, malha fina audit, and Lei 15.270/2025 simulation."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Arthur S. Santos" }]

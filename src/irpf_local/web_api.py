@@ -7,8 +7,13 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from irpf_local.audit import run_audit
+from irpf_local.cripto import assess_cripto_path
 from irpf_local.darf import report_to_dict, run_b3
 from irpf_local.decimal_utils import ZERO, decimal_to_str, parse_decimal_text, quantize_money, to_decimal
+from irpf_local.deducoes import comparar_modelos, demo_deducoes
+from irpf_local.dossie import render_dossie_html
+from irpf_local.exterior import assess_exterior_path
 from irpf_local.lei_15270 import simular_2026
 from irpf_local.pgd import build_pgd_report
 from irpf_local.proventos import assess_proventos
@@ -178,15 +183,84 @@ def assess_paths(paths: list[Path]) -> dict[str, Any]:
     return payload
 
 
-def pgd_paths(paths: list[Path], *, year: int = 2026) -> dict[str, Any]:
-    if not paths:
+def pgd_paths(
+    paths: list[Path],
+    *,
+    year: int = 2026,
+    cripto_file: Path | None = None,
+    exterior_file: Path | None = None,
+) -> dict[str, Any]:
+    if not paths and cripto_file is None and exterior_file is None:
         raise ApiError("nenhum arquivo enviado")
     try:
-        payload = build_pgd_report(paths, year=year)
+        payload = build_pgd_report(
+            paths,
+            year=year,
+            cripto_file=cripto_file,
+            exterior_file=exterior_file,
+        )
     except (RulesError, ValueError, OSError) as exc:
         raise ApiError(str(exc)) from exc
-    payload["origem"] = "sintetico" if any(path.name.startswith("demo-") for path in paths) else "upload"
+    names = list(paths)
+    if cripto_file is not None:
+        names.append(cripto_file)
+    if exterior_file is not None:
+        names.append(exterior_file)
+    payload["origem"] = "sintetico" if any(path.name.startswith("demo-") for path in names) else "upload"
     return payload
+
+
+def deducoes_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    renda = payload.get("renda_tributavel_anual", payload.get("renda_anual"))
+    if renda in (None, ""):
+        raise ApiError("informe renda_tributavel_anual")
+    try:
+        result = comparar_modelos(
+            renda_tributavel_anual=_optional_money({"renda": renda}, "renda") or renda,
+            dependentes=payload.get("dependentes", 0),
+            despesas_medicas=_optional_money(payload, "despesas_medicas") or ZERO,
+            despesas_educacao=payload.get("despesas_educacao"),
+            pessoas_educacao=payload.get("pessoas_educacao", 1),
+            inss=_optional_money(payload, "inss") or ZERO,
+            pgbl=_optional_money(payload, "pgbl") or ZERO,
+            pensao_alimenticia=_optional_money(payload, "pensao_alimenticia") or ZERO,
+            livro_caixa=_optional_money(payload, "livro_caixa") or ZERO,
+            irrf_retido=_optional_money(payload, "irrf_retido") or ZERO,
+            carne_leao=_optional_money(payload, "carne_leao") or ZERO,
+        )
+    except (ValueError, TypeError) as exc:
+        raise ApiError(str(exc)) from exc
+    return result
+
+
+def cripto_payload(path: Path, *, year: int = 2026) -> dict[str, Any]:
+    try:
+        return assess_cripto_path(path, year=year)
+    except (RulesError, ValueError, OSError) as exc:
+        raise ApiError(str(exc)) from exc
+
+
+def exterior_payload(
+    path: Path,
+    *,
+    year: int = 2026,
+    prejuizo_anterior: Any = 0,
+) -> dict[str, Any]:
+    try:
+        return assess_exterior_path(path, year=year, prejuizo_anterior=prejuizo_anterior)
+    except (RulesError, ValueError, OSError) as exc:
+        raise ApiError(str(exc)) from exc
+
+
+def audit_payload(**kwargs: Any) -> dict[str, Any]:
+    try:
+        return run_audit(**kwargs)
+    except (RulesError, ValueError, OSError) as exc:
+        raise ApiError(str(exc)) from exc
+
+
+def dossie_html(**kwargs: Any) -> str:
+    return render_dossie_html(audit_payload(**kwargs))
 
 
 def rules_payload() -> dict[str, Any]:
@@ -219,6 +293,21 @@ def rules_payload() -> dict[str, Any]:
         },
         {"id": "aliquotas", "titulo": "Alíquotas", "legal_basis": list(rules["aliquotas"]["legal_basis"])},
         {"id": "irrf", "titulo": "IRRF", "legal_basis": list(rules["irrf"]["legal_basis"])},
+        {
+            "id": "deducoes",
+            "titulo": "Deduções legais",
+            "legal_basis": list(rules["deducoes_legais"]["legal_basis"]),
+        },
+        {
+            "id": "cripto",
+            "titulo": "Criptoativos",
+            "legal_basis": list(rules["ganho_capital"]["legal_basis"]),
+        },
+        {
+            "id": "exterior",
+            "titulo": "Lei nº 14.754/2023",
+            "legal_basis": list(rules["lei_14754"]["legal_basis"]),
+        },
     ]
     return {
         "ok": True,

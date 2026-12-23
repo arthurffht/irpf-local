@@ -18,6 +18,10 @@ python -m irpf_local b3 ./jan.xlsx ./fev.xlsx --posicao-inicial ./posicao_inicia
 python -m irpf_local pgd ./negociacoes.xlsx --year 2026 --json
 python -m irpf_local pgd --demo --json
 python -m irpf_local simular-2026 --renda-mensal 6000.00 --renda-anual 72000.00 --dividendos-mensais 0 --json
+python -m irpf_local deducoes --demo --format json
+python -m irpf_local cripto --demo --format json
+python -m irpf_local exterior --demo --format json
+python -m irpf_local audit --demo --format json
 python -m irpf_local ui --no-open
 python -m irpf_local update
 ```

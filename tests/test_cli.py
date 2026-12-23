@@ -35,7 +35,19 @@ class CliSmokeTests(unittest.TestCase):
         buf = io.StringIO()
         with redirect_stdout(buf):
             self.assertEqual(main(["update"]), 0)
-        self.assertIn("0.3.0", buf.getvalue())
+        self.assertIn("0.4.0", buf.getvalue())
+
+    def test_v040_cli_demos(self) -> None:
+        for command in (
+            ["deducoes", "--demo", "--format", "json"],
+            ["cripto", "--demo", "--format", "json"],
+            ["exterior", "--demo", "--format", "json"],
+            ["audit", "--demo", "--format", "json"],
+        ):
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                self.assertEqual(main(command), 0, command)
+            self.assertTrue(buf.getvalue().strip())
 
     def test_simular_json(self) -> None:
         buf = io.StringIO()

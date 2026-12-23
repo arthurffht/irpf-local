@@ -5,7 +5,16 @@
   let lastSim = null;
   let lastB3 = null;
   let lastPgd = null;
+  let lastDeducoes = null;
+  let lastCripto = null;
+  let lastExterior = null;
+  let lastAudit = null;
+  let lastDossieHtml = "";
   let debounceTimer = 0;
+  let deducoesTimer = 0;
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const toast = document.getElementById("copy-toast");
 
   function applyTheme(theme) {
     const dark = theme === "dark";
@@ -15,11 +24,39 @@
     localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
   }
 
+  function showToast(message) {
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("is-on");
+    window.clearTimeout(toast._hide);
+    toast._hide = window.setTimeout(() => toast.classList.remove("is-on"), 1800);
+  }
+
+  function setFigure(id, text) {
+    const node = document.getElementById(id);
+    if (!node) return;
+    node.textContent = text;
+    if (!reduceMotion) {
+      node.animate(
+        [{ opacity: 0.35, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }],
+        { duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+      );
+    }
+  }
+
   applyTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
   themeToggle.addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     applyTheme(next);
   });
+
+  function formatLooseMoney(text) {
+    return String(text ?? "").replace(/-?\d+\.\d{2}(?!\d)(?!%)/g, (match) => moneyBR(match));
+  }
+
+  function severityLabel(value) {
+    return { alta: "Alta", media: "Média", info: "Info" }[value] || value;
+  }
 
   function moneyBR(value) {
     const text = String(value ?? "0");
@@ -63,7 +100,7 @@
     const current = centsOf(value);
     const max = centsOf(maxValue);
     if (max <= 0n) return 0;
-    const width = Number((current * 280n) / max);
+    const width = Number((current * 250n) / max);
     return width < 0 ? 0 : width;
   }
 
@@ -163,9 +200,9 @@
     document.getElementById("bar-old-label").textContent = moneyBR(monthly.regra_anterior);
     document.getElementById("bar-new-label").textContent = moneyBR(monthly.lei_15270);
     document.getElementById("bar-save-label").textContent = moneyBR(monthly.economia);
-    document.getElementById("kpi-mensal").textContent = moneyBR(result.totais.imposto_mensal_devido);
-    document.getElementById("kpi-anual").textContent = moneyBR(result.totais.imposto_anual_devido);
-    document.getElementById("kpi-economia-anual").textContent = moneyBR(annual.economia);
+    setFigure("kpi-mensal", moneyBR(result.totais.imposto_mensal_devido));
+    setFigure("kpi-anual", moneyBR(result.totais.imposto_anual_devido));
+    setFigure("kpi-economia-anual", moneyBR(annual.economia));
     document.getElementById("kpi-aliquota").textContent = rateAsPercent(monthly.aliquota_efetiva);
     document.getElementById("kpi-div").textContent = moneyBR(result.totais.irrf_dividendos_mensal);
     const showMin = document.getElementById("alta-renda").checked;
@@ -207,6 +244,7 @@
       panel.hidden = !active;
     });
     if (name === "regras") loadRules();
+    if (name === "deducoes") scheduleDeducoes();
   }
 
   document.querySelectorAll(".tab").forEach((tab) => {
@@ -464,14 +502,15 @@
   pgdFileInput.addEventListener("change", () => uploadPgdFiles(pgdFileInput.files));
   document.getElementById("btn-pgd-demo").addEventListener("click", loadPgdDemo);
 
-  document.getElementById("workspace-pgd").addEventListener("click", async (event) => {
+  document.body.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-copy]");
     if (!button) return;
     const text = button.getAttribute("data-copy") || "";
     window.clearTimeout(button._copyReset);
     try {
       await navigator.clipboard.writeText(text);
-      button.textContent = "Copiado";
+      button.textContent = "Copiado ✓";
+      showToast("Copiado ✓");
     } catch (_error) {
       button.textContent = "Selecione e copie";
     }
@@ -512,6 +551,260 @@
       status.textContent = error.message;
     }
   }
+
+  function scheduleDeducoes() {
+    window.clearTimeout(deducoesTimer);
+    deducoesTimer = window.setTimeout(runDeducoes, 220);
+  }
+
+  function modeloKpis(modelo) {
+    return `
+      <div><dt>Dedução</dt><dd class="mono">${copyCell(modelo.deducao, moneyBR(modelo.deducao))}</dd></div>
+      <div><dt>Base de cálculo</dt><dd class="mono">${copyCell(modelo.base_calculo, moneyBR(modelo.base_calculo))}</dd></div>
+      <div><dt>Imposto da tabela</dt><dd class="mono">${copyCell(modelo.imposto_tabela, moneyBR(modelo.imposto_tabela))}</dd></div>
+      <div><dt>Redução art. 11-A</dt><dd class="mono">${copyCell(modelo.reducao_art_11a, moneyBR(modelo.reducao_art_11a))}</dd></div>
+      <div><dt>Imposto devido</dt><dd class="mono">${copyCell(modelo.imposto_devido, moneyBR(modelo.imposto_devido))}</dd></div>
+      <div><dt>A pagar<span class="th-legend">ou a restituir ${moneyBR(modelo.imposto_a_restituir)}</span></dt><dd class="mono">${copyCell(modelo.imposto_a_pagar, moneyBR(modelo.imposto_a_pagar))}</dd></div>
+      <div><dt>Alíquota efetiva</dt><dd class="mono">${rateAsPercent(modelo.aliquota_efetiva)}</dd></div>
+    `;
+  }
+
+  function renderDeducoes(result) {
+    lastDeducoes = result;
+    const recText = result.recomendacao.modelo === "empate"
+      ? result.recomendacao.texto
+      : `O modelo ${result.recomendacao.modelo} resulta em imposto menor, com economia de ${moneyBR(result.recomendacao.economia)}.`;
+    document.getElementById("deducoes-status").textContent = result.aviso || recText;
+    const banner = document.getElementById("deducoes-banner");
+    banner.hidden = false;
+    banner.innerHTML = `${escapeHtml(recText)} ${copyButton(result.recomendacao.economia)}`;
+    const avisos = document.getElementById("deducoes-avisos");
+    if ((result.avisos || []).length) {
+      avisos.hidden = false;
+      avisos.innerHTML = result.avisos.map((item) => `<p>${escapeHtml(formatLooseMoney(item))}</p>`).join("");
+    } else {
+      avisos.hidden = true;
+      avisos.innerHTML = "";
+    }
+    document.getElementById("deducoes-cards").hidden = false;
+    document.getElementById("ded-simp-kpis").innerHTML = modeloKpis(result.simplificada);
+    document.getElementById("ded-comp-kpis").innerHTML = modeloKpis(result.completa);
+    const bars = document.getElementById("deducoes-bars");
+    bars.hidden = false;
+    const simpTax = result.simplificada.imposto_devido;
+    const compTax = result.completa.imposto_devido;
+    const maxBar = centsOf(simpTax) > centsOf(compTax) ? simpTax : compTax;
+    const simpWidth = Math.max(4, Math.round((Number(centsOf(simpTax)) / Math.max(1, Number(centsOf(maxBar)))) * 100));
+    const compWidth = Math.max(4, Math.round((Number(centsOf(compTax)) / Math.max(1, Number(centsOf(maxBar)))) * 100));
+    document.getElementById("bar-simplificada").style.width = `${simpWidth}%`;
+    document.getElementById("bar-completa").style.width = `${compWidth}%`;
+    document.getElementById("bar-simplificada-label").textContent = moneyBR(simpTax);
+    document.getElementById("bar-completa-label").textContent = moneyBR(compTax);
+    document.getElementById("bar-ded-save").textContent = moneyBR(result.recomendacao.economia);
+    document.getElementById("card-simplificada").classList.toggle("is-cheaper", result.recomendacao.modelo === "simplificada");
+    document.getElementById("card-completa").classList.toggle("is-cheaper", result.recomendacao.modelo === "completa");
+  }
+
+  async function runDeducoes() {
+    const status = document.getElementById("deducoes-status");
+    status.textContent = "Comparando Completa e Simplificada no motor Decimal…";
+    const body = {
+      renda_tributavel_anual: document.getElementById("ded-renda").value,
+      dependentes: document.getElementById("ded-dependentes").value,
+      despesas_medicas: document.getElementById("ded-medicas").value,
+      despesas_educacao: [
+        { pessoa: "titular", valor: document.getElementById("ded-edu-titular").value },
+        { pessoa: "dependente_1", valor: document.getElementById("ded-edu-dep").value },
+      ],
+      inss: document.getElementById("ded-inss").value,
+      pgbl: document.getElementById("ded-pgbl").value,
+      pensao_alimenticia: document.getElementById("ded-pensao").value,
+      livro_caixa: document.getElementById("ded-livro").value,
+      irrf_retido: document.getElementById("ded-irrf").value,
+      carne_leao: document.getElementById("ded-carne").value,
+    };
+    try {
+      const result = await api("/api/deducoes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      renderDeducoes(result);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  document.getElementById("deducoes-form").addEventListener("input", scheduleDeducoes);
+  document.getElementById("btn-deducoes-demo").addEventListener("click", async () => {
+    try {
+      const result = await api("/api/deducoes-demo", { method: "POST", body: "{}" });
+      document.getElementById("ded-renda").value = result.renda_tributavel_anual;
+      document.getElementById("ded-dependentes").value = String(result.deducoes.dependentes);
+      document.getElementById("ded-medicas").value = result.deducoes.despesas_medicas;
+      document.getElementById("ded-inss").value = result.deducoes.inss;
+      document.getElementById("ded-pgbl").value = result.deducoes.pgbl_informado;
+      document.getElementById("ded-irrf").value = result.irrf_e_carne_leao;
+      renderDeducoes(result);
+    } catch (error) {
+      document.getElementById("deducoes-status").textContent = error.message;
+    }
+  });
+
+  function renderCripto(result) {
+    lastCripto = result;
+    document.getElementById("cripto-status").textContent = result.aviso
+      || `Cripto: ${result.eventos} eventos · imposto ${moneyBR(result.totais.imposto_devido)}`;
+    document.getElementById("cripto-card").hidden = false;
+    document.querySelector("#cripto-table tbody").innerHTML = (result.meses || []).map((month) => {
+      const resultado = `${moneyBR(month.ganho)} / ${moneyBR(month.prejuizo)} / ${moneyBR(month.resultado_liquido)}`;
+      return `<tr>
+        <td class="mono">${escapeHtml(month.ano_mes)}</td>
+        <td class="mono">${copyCell(month.vendas, moneyBR(month.vendas))}</td>
+        <td>${month.isencao_35k ? "Isento ≤ R$ 35 mil" : "Tributável"}</td>
+        <td class="mono">${copyCell(resultado, escapeHtml(resultado))}</td>
+        <td class="mono">${copyCell(month.imposto, moneyBR(month.imposto))}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="5">Nenhuma alienação no ano.</td></tr>`;
+  }
+
+  function renderExterior(result) {
+    lastExterior = result;
+    const totais = result.totais;
+    document.getElementById("cripto-status").textContent = result.aviso
+      || `Exterior: imposto a pagar ${moneyBR(totais.imposto_a_pagar)}`;
+    document.getElementById("exterior-card").hidden = false;
+    document.getElementById("exterior-kpis").innerHTML = `
+      <div><dt>Ganhos realizados</dt><dd class="mono">${copyCell(totais.ganhos_realizados, moneyBR(totais.ganhos_realizados))}</dd></div>
+      <div><dt>Perdas realizadas</dt><dd class="mono">${copyCell(totais.perdas_realizadas, moneyBR(totais.perdas_realizadas))}</dd></div>
+      <div><dt>Dividendos</dt><dd class="mono">${copyCell(totais.dividendos, moneyBR(totais.dividendos))}</dd></div>
+      <div><dt>Base 15%</dt><dd class="mono">${copyCell(totais.base_calculo, moneyBR(totais.base_calculo))}</dd></div>
+      <div><dt>Crédito exterior</dt><dd class="mono">${copyCell(totais.credito_imposto_exterior, moneyBR(totais.credito_imposto_exterior))}</dd></div>
+      <div><dt>Imposto a pagar</dt><dd class="mono">${copyCell(totais.imposto_a_pagar, moneyBR(totais.imposto_a_pagar))}</dd></div>
+      <div><dt>Prejuízo a transportar</dt><dd class="mono">${copyCell(totais.prejuizo_a_transportar, moneyBR(totais.prejuizo_a_transportar))}</dd></div>
+    `;
+  }
+
+  async function uploadTabular(file, endpoint, renderer) {
+    if (!file) return;
+    const status = document.getElementById("cripto-status");
+    status.textContent = "Lendo o arquivo neste computador…";
+    const data = new FormData();
+    data.append("file", file, file.name);
+    try {
+      const result = await api(endpoint, {
+        method: "POST",
+        headers: { "X-IRPF-Year": "2026" },
+        body: data,
+      });
+      renderer(result);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  function bindDrop(zoneId, inputId, endpoint, renderer) {
+    const zone = document.getElementById(zoneId);
+    const input = document.getElementById(inputId);
+    zone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      zone.classList.add("is-hot");
+    });
+    zone.addEventListener("dragleave", () => zone.classList.remove("is-hot"));
+    zone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      zone.classList.remove("is-hot");
+      uploadTabular(event.dataTransfer.files[0], endpoint, renderer);
+    });
+    input.addEventListener("change", () => uploadTabular(input.files[0], endpoint, renderer));
+  }
+
+  bindDrop("cripto-dropzone", "cripto-file-input", "/api/cripto-upload", renderCripto);
+  bindDrop("exterior-dropzone", "exterior-file-input", "/api/exterior-upload", renderExterior);
+  document.getElementById("btn-cripto-demo").addEventListener("click", async () => {
+    try {
+      renderCripto(await api("/api/cripto-demo", { method: "POST", body: "{}" }));
+    } catch (error) {
+      document.getElementById("cripto-status").textContent = error.message;
+    }
+  });
+  document.getElementById("btn-exterior-demo").addEventListener("click", async () => {
+    try {
+      renderExterior(await api("/api/exterior-demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ year: 2026 }),
+      }));
+    } catch (error) {
+      document.getElementById("cripto-status").textContent = error.message;
+    }
+  });
+
+  document.getElementById("btn-pgd-completo").addEventListener("click", async () => {
+    const status = document.getElementById("pgd-status");
+    status.textContent = "Montando fichas com B3, cripto e exterior demonstrativos…";
+    try {
+      const result = await api("/api/pgd-completo-demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ year: 2026 }),
+      });
+      renderPgd(result);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+
+  function renderAudit(result) {
+    lastAudit = result;
+    document.getElementById("audit-status").textContent =
+      `${result.resumo.total} achados · alta ${result.resumo.alta} · média ${result.resumo.media} · info ${result.resumo.info}`;
+    const resumo = document.getElementById("audit-resumo");
+    resumo.hidden = false;
+    resumo.innerHTML = `
+      <article><span>Alta</span><strong class="mono">${result.resumo.alta}</strong></article>
+      <article><span>Média</span><strong class="mono">${result.resumo.media}</strong></article>
+      <article><span>Info</span><strong class="mono">${result.resumo.info}</strong></article>
+      <article><span>Total</span><strong class="mono">${result.resumo.total}</strong></article>
+    `;
+    document.getElementById("audit-cards").innerHTML = (result.achados || []).map((item) => (
+      `<article class="audit-card ${escapeHtml(item.severidade)}">
+        <p class="eyebrow">${escapeHtml(severityLabel(item.severidade))}</p>
+        <h3>${escapeHtml(item.titulo)}</h3>
+        <p>${escapeHtml(formatLooseMoney(item.detalhe))}</p>
+        <p class="hint">${escapeHtml(item.remediacao)}</p>
+      </article>`
+    )).join("");
+    document.getElementById("audit-checklist-card").hidden = false;
+    document.getElementById("audit-checklist").innerHTML = (result.achados || []).map((item, index) => (
+      `<label class="check-row"><input type="checkbox" data-audit-check="${index}"><span>${escapeHtml(item.titulo)}</span></label>`
+    )).join("") || "<p>Nenhum risco objetivo sinalizado.</p>";
+  }
+
+  document.getElementById("btn-audit-demo").addEventListener("click", async () => {
+    const status = document.getElementById("audit-status");
+    status.textContent = "Auditando o caderno demonstrativo neste computador…";
+    try {
+      const result = await api("/api/audit-demo", { method: "POST", body: "{}" });
+      renderAudit(result);
+      const htmlResponse = await fetch("/api/dossie-demo", {
+        method: "POST",
+        headers: { "X-IRPF-Token": token },
+        body: "{}",
+      });
+      lastDossieHtml = await htmlResponse.text();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  document.getElementById("btn-print-dossie").addEventListener("click", () => {
+    window.print();
+  });
+  document.getElementById("btn-download-dossie").addEventListener("click", () => {
+    if (!lastDossieHtml) return;
+    download("dossie-fiscal-2026.html", lastDossieHtml, "text/html");
+    showToast("Dossiê HTML baixado");
+  });
 
   syncSlider("renda-mensal-slider", "renda-mensal");
   syncSlider("renda-anual-slider", "renda-anual");

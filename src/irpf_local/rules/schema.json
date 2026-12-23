@@ -16,7 +16,11 @@
     "pgd",
     "lei_15270",
     "tabela_progressiva_mensal",
-    "tabela_progressiva_anual"
+    "tabela_progressiva_anual",
+    "desconto_simplificado",
+    "deducoes_legais",
+    "ganho_capital",
+    "lei_14754"
   ],
   "properties": {
     "ano_calendario": { "type": "integer" },
@@ -32,6 +36,10 @@
     "pgd": { "type": "object" },
     "lei_15270": { "type": "object" },
     "tabela_progressiva_mensal": { "type": "array" },
-    "tabela_progressiva_anual": { "type": "array" }
+    "tabela_progressiva_anual": { "type": "array" },
+    "desconto_simplificado": { "type": "object" },
+    "deducoes_legais": { "type": "object" },
+    "ganho_capital": { "type": "object" },
+    "lei_14754": { "type": "object" }
   }
 }
