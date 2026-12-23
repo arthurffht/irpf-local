@@ -125,7 +125,9 @@ irpf-local update
 - Every computed item carries a `legal_basis` citation. If `rules check` fails, the calculator stops.
 - **113** automated tests run on Ubuntu, macOS, and Windows across Python 3.11, 3.12, and 3.13.
 - Tests and demos use synthetic data only. Real brokerage files never belong in the repository.
-- `irpf-local update --check-online` is the only opt-in network check.
+- Only `irpf-local update --check-online` or clicking **Check for updates** requests the latest release online.
+- `irpf-local web` opens the local UI. **Save project** downloads a plain-text `.irpf.json` file with your entries. Keep it private. **Load project** restores the forms. Reattach source files separately.
+- `irpf-local mcp --no-fs` serves Model Context Protocol over stdio without file imports. To import local B3 workbooks, use `irpf-local mcp --allowed-dir DIR` (repeatable). Without either flag, any readable local XLSX is accessible. Use a trusted offline client. Imported results omit identity metadata but still contain financial information.
 
 ## Architecture
 

@@ -124,7 +124,9 @@ irpf-local update
 - Cada item calculado traz citação em `legal_basis`. Se `rules check` falhar, a calculadora para.
 - **113** testes automatizados rodam em Ubuntu, macOS e Windows, no Python 3.11, 3.12 e 3.13.
 - Testes e demonstrações usam só dados sintéticos. Planilha real de corretora não entra no repositório.
-- `irpf-local update --check-online` é a única consulta de rede, e só com autorização explícita.
+- A consulta de versão pela rede só ocorre com `irpf-local update --check-online` ou ao clicar em **Verificar atualizações**.
+- `irpf-local web` abre a interface local. **Salvar projeto** baixa um arquivo `.irpf.json` em texto simples com os valores digitados. Guarde-o em local privado. **Abrir projeto** restaura os formulários. Anexe novamente os arquivos de origem.
+- `irpf-local mcp --no-fs` inicia o servidor Model Context Protocol via stdio sem importar arquivos. Para importar planilhas da B3, use `irpf-local mcp --allowed-dir DIR` (repetível). Sem essas opções, qualquer XLSX local legível fica acessível. Use um cliente local de confiança. Os resultados omitem dados de identificação, mas contêm informações financeiras.
 
 ## Arquitetura
 

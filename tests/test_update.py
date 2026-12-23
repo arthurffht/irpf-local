@@ -34,7 +34,7 @@ class UpdateCommandTests(unittest.TestCase):
         self.assertEqual(status["regras"]["ano_calendario"], 2026)
         report = format_offline_report(status)
         self.assertIn("irpf-local 0.5.0", report)
-        self.assertIn("pip install --upgrade git+https://github.com/arthurffht/irpf-local.git", report)
+        self.assertIn("pip install --upgrade irpf-local", report)
         self.assertIn("desligada", report)
         buf = io.StringIO()
         with redirect_stdout(buf):

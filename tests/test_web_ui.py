@@ -8,6 +8,7 @@ import re
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -79,6 +80,35 @@ class LocalUiServerTests(unittest.TestCase):
                 return response.status, dict(response.headers), body
         except urllib.error.HTTPError as exc:
             return exc.code, dict(exc.headers), exc.read()
+
+    def test_update_requires_explicit_authenticated_post(self):
+        with patch("irpf_local.update.check_online", return_value={
+            "ok": True, "release_encontrada": True, "versao_remota": "9.0.0",
+            "atualizacao_disponivel": True,
+        }) as check:
+            with make_server("127.0.0.1", 0):
+                self._request("/")
+                self._request("/api/health")
+                self._request("/api/check-update")
+                self._request("/api/check-update", method="POST", data=b"{}")
+                check.assert_not_called()
+            status, _, body = self._request("/api/check-update", method="POST",
+                                            data=b"{}", token=self.token)
+            check.assert_called_once_with()
+            self.assertEqual(status, 200)
+            result = json.loads(body)
+            self.assertEqual(result["versao_remota"], "9.0.0")
+            self.assertEqual(result["comando_atualizacao"], "pip install --upgrade irpf-local")
+            self.assertTrue(result["release_url"].endswith("/releases/latest"))
+
+    def test_project_assets(self):
+        index = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+        script = (WEB_DIR / "app.js").read_text(encoding="utf-8")
+        for control in ("save-project", "load-project", "project-file", "check-update"):
+            self.assertIn(f'id="{control}"', index)
+            self.assertIn(f'$("{control}")', script)
+        self.assertIn('accept=".irpf.json"', index)
+        self.assertEqual(script.count('postJson("/api/check-update")'), 1)
 
     def test_index_has_csp_token_and_no_external_assets(self) -> None:
         status, headers, body = self._request("/")

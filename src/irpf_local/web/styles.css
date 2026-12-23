@@ -226,6 +226,10 @@ html[data-theme="light"] .icon-sun, html[data-theme="dark"] .icon-moon { display
 
 main { container: content / inline-size; flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: clamp(20px, 2.6vw, 36px) clamp(16px, 2.5vw, 32px) 48px; }
 .colophon { max-width: 1360px; width: 100%; margin: 0 auto; padding: 0 clamp(16px, 2.5vw, 32px) 28px; color: var(--ink-2); font-size: 12.5px; }
+.project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.project-actions a { color: var(--accent); }
+#update-result { overflow-wrap: anywhere; }
+@media print { .project-actions { display: none; } }
 .colophon p { max-width: 90ch; padding-top: 16px; border-top: 1px solid var(--line); }
 
 /* ---------- Page structure ---------- */

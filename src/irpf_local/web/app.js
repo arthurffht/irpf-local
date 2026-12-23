@@ -1259,6 +1259,103 @@
   const modules = [...document.querySelectorAll("[data-nav]")].map((link) => link.dataset.nav);
   let current = null;
 
+  const moneyIds = [...document.querySelectorAll("[data-money]")].map((input) => input.id);
+
+  function validProject(project) {
+    const state = project?.state;
+    if (project?.schema_version !== 1 || typeof project.app_version !== "string"
+        || !/^\d+\.\d+\.\d+$/.test(project.app_version) || !modules.includes(state?.tab)
+        || typeof state.linked !== "boolean" || typeof state.minimum !== "boolean"
+        || typeof state.dependents !== "string" || !/^\d{1,2}$/.test(state.dependents)
+        || !state.amounts || Object.keys(state.amounts).length !== moneyIds.length
+        || !["todos", "alta", "media", "info"].includes(state.severity)
+        || typeof state.audit !== "boolean" || !Array.isArray(state.reviewed)
+        || !state.reviewed.every((id) => typeof id === "string" && /^\d{1,3}$/.test(id))) return false;
+    return moneyIds.every((id) => {
+      const value = state.amounts[id];
+      return typeof value === "string" && parseMoney(value, id).value === value;
+    }) && (!state.linked || cents(state.amounts["renda-anual"]) === cents(state.amounts["renda-mensal"]) * 12n);
+  }
+
+  $("save-project").addEventListener("click", () => {
+    const state = {
+      tab: current, linked: annualLinked, minimum: $("alta-renda").checked,
+      amounts: Object.fromEntries(moneyIds.map((id) => [id, readMoney(id)])),
+      dependents: readCount("ded-dependentes"),
+      audit: Boolean(slots.audit.data), severity, reviewed: [...reviewed],
+    };
+    const project = { schema_version: 1, app_version: version.slice(1), state };
+    if (!validProject(project)) return toast(t("project.invalid"));
+    download("projeto.irpf.json", JSON.stringify(project, null, 2), "application/json");
+  });
+
+  $("load-project").addEventListener("click", () => $("project-file").click());
+  $("project-file").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    let project;
+    try {
+      if (file.size > 65536) throw new Error();
+      project = JSON.parse(await file.text());
+      if (project?.schema_version != null && project.schema_version !== 1) return toast(t("project.version"));
+      if (!validProject(project)) throw new Error();
+    } catch (_error) {
+      return toast(t("project.invalid"));
+    }
+    const state = project.state;
+    simulateSoon.cancel();
+    compareSoon.cancel();
+    [...Object.keys(drops), "audit", "dossier"].forEach(clearSlot);
+    $("audit-empty").hidden = false;
+    $("dossier").hidden = true;
+    $("dossier-error").hidden = true;
+    dossierFrame.removeAttribute("srcdoc");
+    reviewed.clear();
+    severity = "todos";
+    moneyIds.forEach((id) => writeMoney(id, state.amounts[id]));
+    ["renda-mensal", "renda-anual", "dividendos"].forEach((id) => setSlider(id, state.amounts[id]));
+    $("ded-dependentes").value = state.dependents;
+    $("alta-renda").checked = state.minimum;
+    setAnnualLinked(state.linked);
+    simulate();
+    compareModels();
+    window.location.hash = state.tab;
+    if (state.audit) {
+      demoAudit();
+      severity = state.severity;
+      state.reviewed.forEach((id) => reviewed.add(id));
+    }
+    toast(t("project.done"));
+  });
+
+  $("check-update").addEventListener("click", async () => {
+    const button = $("check-update");
+    const result = $("update-result");
+    button.disabled = true;
+    result.replaceChildren();
+    try {
+      const info = await postJson("/api/check-update");
+      if (!info.ok || !info.release_encontrada) throw new Error();
+      if (!info.atualizacao_disponivel) {
+        result.textContent = t("update.current");
+      } else {
+        const link = document.createElement("a");
+        link.href = info.release_url;
+        link.rel = "noreferrer";
+        link.target = "_blank";
+        link.textContent = t("update.new", { version: info.versao_remota });
+        const command = document.createElement("code");
+        command.textContent = info.comando_atualizacao;
+        result.append(link, " · ", command);
+      }
+    } catch (_error) {
+      result.textContent = t("update.failed");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   function labelNavigation() {
     const collapsed = root.dataset.rail === "1" && !compactLayout.matches;
     document.querySelectorAll("[data-nav]").forEach((link) => {
@@ -1332,6 +1429,7 @@
   function setLanguage(next) {
     if (next === lang || !dictionaries[next]) return;
     lang = next;
+    $("update-result").replaceChildren();
     remember("irpf-local-lang", next);
     // An explicit choice replaces ?lang=, which would otherwise win on reload.
     const url = new URL(window.location.href);

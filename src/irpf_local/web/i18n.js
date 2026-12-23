@@ -1,6 +1,16 @@
 // Interface text. Both languages must define exactly the same keys.
 window.IRPF_I18N = {
   "pt-BR": {
+    "project.save": "Salvar projeto",
+    "project.load": "Abrir projeto",
+    "project.note": "O arquivo .irpf.json guarda os valores digitados. Anexe as planilhas novamente ao abrir.",
+    "project.invalid": "Confira os campos ou escolha um projeto .irpf.json válido.",
+    "project.version": "Versão de projeto incompatível. Use o formato 1.",
+    "project.done": "Projeto aberto. Anexe novamente os arquivos de origem.",
+    "update.check": "Verificar atualizações",
+    "update.current": "Atualizado",
+    "update.failed": "Não foi possível verificar a versão. Tente novamente.",
+    "update.new": "Nova versão {version}",
     "app.title": "Caderno Fiscal",
     "app.product": "IRPF 2026 neste computador",
     "app.skip": "Ir para o conteúdo",
@@ -313,6 +323,16 @@ window.IRPF_I18N = {
     "rules.updateOnline": "Consulta o GitHub uma vez, só quando você executa este comando."
   },
   "en": {
+    "project.save": "Save project",
+    "project.load": "Load project",
+    "project.note": "The .irpf.json file saves your entries. Reattach spreadsheets when reopening.",
+    "project.invalid": "Check your entries or choose a valid .irpf.json project.",
+    "project.version": "Unsupported project version. Use format 1.",
+    "project.done": "Project loaded. Reattach your source files.",
+    "update.check": "Check for updates",
+    "update.current": "Up to date",
+    "update.failed": "Could not check the version. Try again.",
+    "update.new": "New version {version}",
     "app.title": "Caderno Fiscal",
     "app.product": "Brazilian income tax, on this computer",
     "app.skip": "Skip to content",

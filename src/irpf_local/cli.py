@@ -117,7 +117,12 @@ def build_parser() -> argparse.ArgumentParser:
     sim.add_argument("--dividendos-mensais", type=_money_arg)
     sim.add_argument("--json", action="store_true")
 
-    ui = sub.add_parser("ui", help="Open the local Caderno Fiscal web interface")
+    mcp = sub.add_parser("mcp", help="Serve Model Context Protocol over stdio")
+    mcp.add_argument("--no-fs", action="store_true", help="Disable file imports")
+    mcp.add_argument("--allowed-dir", type=Path, action="append", default=[], metavar="DIR",
+                     help="Restrict imports to this directory (repeatable)")
+
+    ui = sub.add_parser("ui", aliases=["web"], help="Open the local Caderno Fiscal web interface")
     ui.add_argument("--port", type=int, default=8765, help="Loopback port (default: 8765)")
     ui.add_argument("--no-open", action="store_true", help="Do not open a browser window")
     ui.add_argument(
@@ -369,7 +374,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 sys.stdout.write(payload["texto"])
             return 0
-        if args.command == "ui":
+        if args.command == "mcp":
+            from irpf_local.mcp_server import serve
+
+            serve(sys.stdin.buffer, sys.stdout.buffer, args.no_fs, args.allowed_dir)
+            return 0
+        if args.command in ("ui", "web"):
             from irpf_local.web_server import run_ui
 
             return run_ui(host=args.host, port=args.port, open_browser=not args.no_open)

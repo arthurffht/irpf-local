@@ -192,7 +192,7 @@ STATIC_EN: dict[str, str] = {
     "IRRF": "IRRF (tax withheld at source)",
     "Deduções legais": "Itemized deductions",
     "Criptoativos": "Crypto assets",
-    "As regras de 2026 viajam dentro do pacote instalado. Para conferir a versão e as instruções de atualização, execute irpf-local update. A consulta pela rede só ocorre com irpf-local update --check-online.": "The 2026 rules ship inside the installed package. To check the version and the update instructions, run irpf-local update. It goes online only with irpf-local update --check-online.",
+    "As regras de 2026 viajam dentro do pacote instalado. Para conferir a versão e as instruções de atualização, execute irpf-local update. A consulta pela rede só ocorre com irpf-local update --check-online ou ao clicar em Verificar atualizações.": "The 2026 rules ship inside the installed package. To check the version and the update instructions, run irpf-local update. It goes online only with irpf-local update --check-online or when you click Check for updates.",
     # Disclaimers
     "Lista independente de risco de malha fina. Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946.": "Independent checklist of Malha Fina (tax audit hold) risks. It does not replace a qualified professional under Decree-Law 9.295/1946.",
     "Estimativa independente. Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946.": "Independent estimate. It does not replace a qualified professional under Decree-Law 9.295/1946.",
