@@ -47,11 +47,11 @@
     </button>
     <button type="button" class="tab" data-workspace="deducoes" aria-selected="false">
       <span class="tab-kicker">II</span>
-      Completa vs. Simplificada
+      Completa vs Simplificada
     </button>
     <button type="button" class="tab" data-workspace="b3" aria-selected="false">
       <span class="tab-kicker">III</span>
-      Apuração B3 &amp; DARF 6015
+      B3 &amp; DARF 6015
     </button>
     <button type="button" class="tab" data-workspace="cripto" aria-selected="false">
       <span class="tab-kicker">IV</span>
@@ -67,7 +67,7 @@
     </button>
     <button type="button" class="tab" data-workspace="regras" aria-selected="false">
       <span class="tab-kicker">VII</span>
-      Regras Fiscais &amp; Atualização
+      Regras &amp; Atualização
     </button>
   </nav>
 
@@ -260,21 +260,23 @@
         <h2 id="titulo-cripto">Cripto &amp; Exterior</h2>
         <p>Custo médio em Decimal, isenção mensal de R$ 35.000,00 e Lei nº 14.754/2023 com PTAX informada no arquivo.</p>
       </div>
-      <div class="b3-toolbar">
-        <label class="dropzone" id="cripto-dropzone">
-          <input type="file" id="cripto-file-input" accept=".csv,.json">
-          <strong>Solte o CSV/JSON de criptoativos</strong>
-          <span>data, ativo, operacao, quantidade, preco_unitario, taxas</span>
-        </label>
-        <button type="button" class="btn-brass" id="btn-cripto-demo">Carregar cripto demonstrativo</button>
-      </div>
-      <div class="b3-toolbar">
-        <label class="dropzone" id="exterior-dropzone">
-          <input type="file" id="exterior-file-input" accept=".csv,.json">
-          <strong>Solte o CSV/JSON do exterior</strong>
-          <span>ticker, país, operação, data, quantidade, preço, moeda, PTAX, imposto exterior</span>
-        </label>
-        <button type="button" class="btn-brass" id="btn-exterior-demo">Carregar exterior demonstrativo</button>
+      <div class="upload-stack">
+        <div class="upload-row ledger-card">
+          <label class="dropzone" id="cripto-dropzone">
+            <input type="file" id="cripto-file-input" accept=".csv,.json">
+            <strong>Solte o CSV/JSON de criptoativos</strong>
+            <span>data, ativo, operacao, quantidade, preco_unitario, taxas</span>
+          </label>
+          <button type="button" class="btn-brass btn-compact" id="btn-cripto-demo">Carregar cripto demonstrativo</button>
+        </div>
+        <div class="upload-row ledger-card">
+          <label class="dropzone" id="exterior-dropzone">
+            <input type="file" id="exterior-file-input" accept=".csv,.json">
+            <strong>Solte o CSV/JSON do exterior</strong>
+            <span>ticker, país, operação, data, quantidade, preço, moeda, PTAX, imposto exterior</span>
+          </label>
+          <button type="button" class="btn-brass btn-compact" id="btn-exterior-demo">Carregar exterior demonstrativo</button>
+        </div>
       </div>
       <div id="cripto-status" class="status-line">Nenhuma carteira de cripto ou exterior carregada.</div>
       <div class="ledger-card table-card" id="cripto-card" hidden>
@@ -387,7 +389,7 @@
         <h2 id="titulo-audit">Auditoria &amp; Dossiê</h2>
         <p>Checklist de malha fina com severidade, base legal e dossiê imprimível.</p>
       </div>
-      <div class="export-row no-print">
+      <div class="export-row audit-actions no-print">
         <button type="button" class="btn-brass" id="btn-audit-demo">Rodar auditoria demonstrativa</button>
         <button type="button" class="btn-ghost" id="btn-print-dossie">Imprimir / Salvar PDF</button>
         <button type="button" class="btn-ghost" id="btn-download-dossie">Baixar Dossiê HTML</button>
