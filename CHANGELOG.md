@@ -7,6 +7,19 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+### Changed
+
+- Redesigned the lightweight editorial landing page (about 6.6 KB gzipped) with an interactive 2026 preview of Lei nº 15.270/2025. The landing page and app share light (`Papel Editorial`) and dark (`Grafite Obsidian`) themes.
+- The web app at `/app/` now opens in `Modo Guiado`, a three-step guide in plain language. Switch to `Modo Completo` with one click.
+- The app interface opens in under 200 ms while a background Web Worker (`pyodide-worker.js`) loads Pyodide. Requests queue automatically during startup and can be retried if loading fails.
+
+### Fixed
+
+- The status pill now fits inside the collapsed sidebar.
+- The service worker no longer downloads Pyodide twice on the first visit.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added
