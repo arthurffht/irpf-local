@@ -84,6 +84,8 @@ class LocalUiServerTests(unittest.TestCase):
         self.assertIn(self.token, html)
         self.assertIn("Caderno Fiscal", html)
         self.assertIn("Fichas PGD", html)
+        self.assertIn("Prejuízo acum.", html)
+        self.assertIn("Comuns / Day Trade / FII", html)
         self.assertIn("100% Local · 127.0.0.1 · Zero-PII", html)
         self.assertNotIn("__IRPF_TOKEN__", html)
         assets = [

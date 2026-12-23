@@ -345,8 +345,9 @@
     return `<button type="button" class="btn-copy" data-copy="${escapeHtml(value)}">Copiar</button>`;
   }
 
-  function copyCell(value, rendered) {
-    return `<div class="copy-cell"><span>${rendered}</span>${copyButton(value)}</div>`;
+  function copyCell(value, rendered, wrap) {
+    const klass = wrap ? "copy-cell copy-cell-wrap" : "copy-cell";
+    return `<div class="${klass}"><span>${rendered}</span>${copyButton(value)}</div>`;
   }
 
   function renderPgd(result) {
@@ -375,7 +376,7 @@
         <td class="mono">${copyCell(item.quantidade, escapeHtml(item.quantidade))}</td>
         <td class="mono">${copyCell(item.custo_medio, moneyBR(item.custo_medio))}</td>
         <td class="mono">${copyCell(item.situacao_31_12, moneyBR(item.situacao_31_12))}</td>
-        <td class="discriminacao">${copyCell(item.discriminacao, escapeHtml(item.discriminacao))}</td>
+        <td class="discriminacao">${copyCell(item.discriminacao, escapeHtml(item.discriminacao), true)}</td>
       </tr>`
     )).join("") || `<tr><td colspan="6">Nenhum bem em 31/12.</td></tr>`;
 
@@ -383,7 +384,7 @@
     document.querySelector("#pgd-isentos-table tbody").innerHTML = (result.rendimentos_isentos || []).map((item) => (
       `<tr>
         <td class="mono">${copyCell(item.codigo, escapeHtml(item.codigo))}</td>
-        <td>${escapeHtml(item.descricao)}</td>
+        <td>${copyCell(item.descricao, escapeHtml(item.descricao), true)}</td>
         <td class="mono">${copyCell(item.valor, moneyBR(item.valor))}</td>
       </tr>`
     )).join("");
@@ -392,7 +393,7 @@
     document.querySelector("#pgd-exclusiva-table tbody").innerHTML = (result.rendimentos_exclusivos || []).map((item) => (
       `<tr>
         <td class="mono">${copyCell(item.codigo, escapeHtml(item.codigo))}</td>
-        <td>${escapeHtml(item.descricao)}</td>
+        <td>${copyCell(item.descricao, escapeHtml(item.descricao), true)}</td>
         <td class="mono">${copyCell(item.valor_bruto, moneyBR(item.valor_bruto))}</td>
         <td class="mono">${copyCell(item.valor_liquido, moneyBR(item.valor_liquido))}</td>
         <td class="mono">${copyCell(item.irrf, moneyBR(item.irrf))}</td>
@@ -467,14 +468,14 @@
     const button = event.target.closest("[data-copy]");
     if (!button) return;
     const text = button.getAttribute("data-copy") || "";
+    window.clearTimeout(button._copyReset);
     try {
       await navigator.clipboard.writeText(text);
       button.textContent = "Copiado";
-      window.setTimeout(() => { button.textContent = "Copiar"; }, 1200);
     } catch (_error) {
       button.textContent = "Selecione e copie";
-      window.setTimeout(() => { button.textContent = "Copiar"; }, 1600);
     }
+    button._copyReset = window.setTimeout(() => { button.textContent = "Copiar"; }, 1800);
   });
 
   document.getElementById("btn-pgd-json").addEventListener("click", () => {

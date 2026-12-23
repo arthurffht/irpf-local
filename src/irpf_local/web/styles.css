@@ -378,10 +378,21 @@ html[data-theme="dark"] .btn-brass { color: #102018; }
 .pgd-export { margin: 8px 0 16px; justify-content: flex-start; }
 
 .copy-cell {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.copy-cell-wrap {
+  display: inline-flex;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
+  white-space: normal;
+}
+
+.copy-cell-wrap span {
+  white-space: normal;
 }
 
 .ledger-table td.mono,
@@ -391,6 +402,14 @@ html[data-theme="dark"] .btn-brass { color: #102018; }
 
 .ledger-table td.discriminacao {
   min-width: 16rem;
+}
+
+.th-legend {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.75rem;
 }
 
 .kpi-strip, .bucket-row {
