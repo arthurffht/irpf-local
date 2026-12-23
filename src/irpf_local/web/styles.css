@@ -718,6 +718,16 @@ html[data-theme="dark"] .btn-brass { color: #0B1210; }
   }
 }
 
+@media (max-width: 480px) {
+  .compare-cards .kpi-grid,
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .kpi-grid div {
+    padding: 10px 12px;
+  }
+}
+
 @media (max-width: 360px) {
   .tab { padding: 8px 10px; font-size: 0.86rem; }
   .ledger-card { padding: 14px; }
