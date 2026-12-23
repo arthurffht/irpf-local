@@ -1,0 +1,17 @@
+{
+  "name": "Caderno Fiscal · irpf-local",
+  "short_name": "irpf-local",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F3EE",
+  "theme_color": "#0B5D43",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

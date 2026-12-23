@@ -54,3 +54,5 @@ Thumbs.db
 posicao_inicial.json
 !tests/fixtures/**
 !src/irpf_local/rules/**
+
+/site/

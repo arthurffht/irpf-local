@@ -1,5 +1,9 @@
 # irpf-local
 
+[**Abrir Web App**](https://arthurffht.github.io/irpf-local/) · Sem instalação e sem CPF. Os cálculos e arquivos ficam no navegador. Após o primeiro carregamento e a conclusão do cache, reabra o aplicativo offline.
+
+Para usar o terminal, execute `pip install irpf-local`. Inicie a interface local com `irpf-local web` ou o servidor Model Context Protocol com `irpf-local mcp`. [Próximos passos](ROADMAP.md)
+
 **IRPF brasileiro na sua máquina.** Por que entregar planilha da B3, CPF, salário e histórico de cripto a um aplicativo pago na nuvem, se a biblioteca padrão do Python faz a mesma conta no seu computador?
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
