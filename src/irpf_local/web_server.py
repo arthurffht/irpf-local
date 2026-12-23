@@ -19,7 +19,14 @@ from urllib.parse import unquote, urlparse
 
 from irpf_local import __version__
 from irpf_local.demo_portfolio import write_demo_xlsx
-from irpf_local.web_api import ApiError, assess_paths, parse_json_object, rules_payload, simular_payload
+from irpf_local.web_api import (
+    ApiError,
+    assess_paths,
+    parse_json_object,
+    pgd_paths,
+    rules_payload,
+    simular_payload,
+)
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -225,6 +232,12 @@ class CadernoHandler(BaseHTTPRequestHandler):
             if path == "/api/b3-upload":
                 self._handle_upload(body)
                 return
+            if path == "/api/pgd-demo":
+                self._handle_pgd_demo(body)
+                return
+            if path == "/api/pgd-upload":
+                self._handle_pgd_upload(body)
+                return
             self._send_json(404, {"ok": False, "erro": "não encontrado"})
         except ApiError as exc:
             self._send_json(exc.status, {"ok": False, "erro": str(exc)})
@@ -265,6 +278,60 @@ class CadernoHandler(BaseHTTPRequestHandler):
                 target.write_bytes(data)
                 paths.append(target)
             payload = assess_paths(paths)
+            payload["origem"] = "upload"
+            self._send_json(200, payload)
+
+    def _year_from_body(self, body: bytes) -> int:
+        if not body or body.strip() in {b"", b"{}"}:
+            return 2026
+        content_type = self.headers.get("Content-Type", "")
+        if content_type.startswith("application/json"):
+            payload = parse_json_object(body)
+            year = payload.get("year", payload.get("ano", 2026))
+            if isinstance(year, bool) or isinstance(year, float):
+                raise ApiError("year deve ser inteiro")
+            return int(year)
+        return 2026
+
+    def _handle_pgd_demo(self, body: bytes) -> None:
+        year = self._year_from_body(body)
+        with tempfile.TemporaryDirectory(prefix="irpf-demo-") as tmp:
+            path = write_demo_xlsx(Path(tmp) / "demo-carteira.xlsx")
+            payload = pgd_paths([path], year=year)
+            payload["origem"] = "demo-zero-pii"
+            payload["aviso"] = (
+                "Carteira demonstrativa sintética. Tickers, datas e valores são fictícios."
+            )
+            self._send_json(200, payload)
+
+    def _handle_pgd_upload(self, body: bytes) -> None:
+        content_type = self.headers.get("Content-Type", "")
+        year = 2026
+        files: list[tuple[str, bytes]]
+        if content_type.startswith("multipart/form-data"):
+            files = _parse_multipart(content_type, body)
+        elif content_type in {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "text/csv",
+            "application/csv",
+            "application/octet-stream",
+        }:
+            filename = _safe_filename(self.headers.get("X-Filename", "upload.xlsx"))
+            files = [(filename, body)]
+        else:
+            raise ApiError("envie multipart/form-data com um arquivo .xlsx ou .csv")
+        year_header = self.headers.get("X-IRPF-Year", "")
+        if year_header:
+            year = int(year_header)
+        with tempfile.TemporaryDirectory(prefix="irpf-upload-") as tmp:
+            paths: list[Path] = []
+            for name, data in files:
+                if len(data) > MAX_UPLOAD_BYTES:
+                    raise ApiError("arquivo maior que o limite de 10 MB", status=413)
+                target = Path(tmp) / name
+                target.write_bytes(data)
+                paths.append(target)
+            payload = pgd_paths(paths, year=year)
             payload["origem"] = "upload"
             self._send_json(200, payload)
 

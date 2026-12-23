@@ -72,7 +72,7 @@ html[data-theme="dark"] {
 }
 
 .masthead, main, .colophon, .workspace-tabs {
-  width: min(1120px, calc(100% - 48px));
+  width: min(1280px, calc(100% - 48px));
   margin-left: auto;
   margin-right: auto;
 }
@@ -360,6 +360,57 @@ input[type="range"] {
 html[data-theme="dark"] .btn-brass { color: #102018; }
 
 .btn-ghost { border-radius: 10px; }
+
+.btn-copy {
+  border: 1px solid var(--border);
+  background: var(--paper);
+  color: var(--emerald);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-copy:hover { border-color: var(--brass); }
+
+.pgd-export { margin: 8px 0 16px; justify-content: flex-start; }
+
+.copy-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.copy-cell-wrap {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  white-space: normal;
+}
+
+.copy-cell-wrap span {
+  white-space: normal;
+}
+
+.ledger-table td.mono,
+.ledger-table .nowrap {
+  white-space: nowrap;
+}
+
+.ledger-table td.discriminacao {
+  min-width: 16rem;
+}
+
+.th-legend {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.75rem;
+}
 
 .kpi-strip, .bucket-row {
   display: grid;

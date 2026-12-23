@@ -51,6 +51,13 @@ def build_parser() -> argparse.ArgumentParser:
     b3.add_argument("--posicao-inicial", type=Path, default=None)
     b3.add_argument("--json", action="store_true")
 
+    pgd = sub.add_parser("pgd", help="Build a copy-ready Receita Federal PGD report")
+    pgd.add_argument("files", nargs="*", type=Path, help="B3 xlsx/csv files")
+    pgd.add_argument("--year", type=int, default=2026)
+    pgd.add_argument("--posicao-inicial", type=Path, default=None)
+    pgd.add_argument("--json", action="store_true")
+    pgd.add_argument("--demo", action="store_true", help="Use the synthetic Zero-PII portfolio")
+
     sim = sub.add_parser("simular-2026", help="Simulate Lei 15.270/2025 for calendar year 2026")
     sim.add_argument("--renda-mensal", type=_money_arg)
     sim.add_argument("--renda-anual", type=_money_arg)
@@ -80,6 +87,7 @@ def _print_info() -> None:
     print("Local-first Brazilian IRPF calculator")
     print("Runtime: Python standard library only")
     print("Network: disabled in core and default CLI")
+    print("PGD: irpf-local pgd arquivo.xlsx --year 2026")
     print("UI: irpf-local ui  (loopback only)")
     print("Update: irpf-local update")
     print("License: MIT")
@@ -141,6 +149,34 @@ def main(argv: Sequence[str] | None = None) -> int:
                 sys.stdout.write("\n")
             else:
                 _print_b3_text(payload)
+            return 0
+        if args.command == "pgd":
+            from irpf_local.demo_portfolio import write_demo_xlsx
+            from irpf_local.pgd import build_pgd_report
+
+            files = list(args.files)
+            tmp_dir = None
+            try:
+                if args.demo:
+                    import tempfile
+
+                    tmp_dir = tempfile.TemporaryDirectory(prefix="irpf-pgd-demo-")
+                    files = [write_demo_xlsx(Path(tmp_dir.name) / "demo-carteira.xlsx")]
+                if not files:
+                    raise ValueError("informe arquivos B3 ou use --demo")
+                payload = build_pgd_report(
+                    files,
+                    year=args.year,
+                    posicao_inicial=args.posicao_inicial,
+                )
+            finally:
+                if tmp_dir is not None:
+                    tmp_dir.cleanup()
+            if args.json:
+                json.dump(payload, sys.stdout, ensure_ascii=False, indent=2)
+                sys.stdout.write("\n")
+            else:
+                sys.stdout.write(payload["texto"])
             return 0
         if args.command == "ui":
             from irpf_local.web_server import run_ui

@@ -1,7 +1,7 @@
 {
   "name": "irpf-local",
-  "version": "0.2.0",
-  "description": "Local-first Brazilian IRPF calculator for B3 average cost, DARF 6015, Lei 15.270/2025 simulation, and the Caderno Fiscal loopback UI. Zero runtime dependencies.",
+  "version": "0.3.0",
+  "description": "Local-first Brazilian IRPF calculator for B3 average cost, DARF 6015, PGD fichas, corporate actions, proventos, Lei 15.270/2025 simulation, and the Caderno Fiscal loopback UI. Zero runtime dependencies.",
   "author": {
     "name": "Arthur S. Santos",
     "url": "https://github.com/arthurffht"

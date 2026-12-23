@@ -35,7 +35,7 @@ class CliSmokeTests(unittest.TestCase):
         buf = io.StringIO()
         with redirect_stdout(buf):
             self.assertEqual(main(["update"]), 0)
-        self.assertIn("0.2.0", buf.getvalue())
+        self.assertIn("0.3.0", buf.getvalue())
 
     def test_simular_json(self) -> None:
         buf = io.StringIO()

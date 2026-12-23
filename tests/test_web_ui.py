@@ -83,6 +83,9 @@ class LocalUiServerTests(unittest.TestCase):
         html = body.decode("utf-8")
         self.assertIn(self.token, html)
         self.assertIn("Caderno Fiscal", html)
+        self.assertIn("Fichas PGD", html)
+        self.assertIn("Prejuízo acum.", html)
+        self.assertIn("Comuns / Day Trade / FII", html)
         self.assertIn("100% Local · 127.0.0.1 · Zero-PII", html)
         self.assertNotIn("__IRPF_TOKEN__", html)
         assets = [
@@ -108,7 +111,7 @@ class LocalUiServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         payload = json.loads(body.decode("utf-8"))
         self.assertTrue(payload["ok"])
-        self.assertEqual(payload["versao"], "0.2.0")
+        self.assertEqual(payload["versao"], "0.3.0")
 
     def test_simular_requires_token_and_matches_decimal_engine(self) -> None:
         body = json.dumps(

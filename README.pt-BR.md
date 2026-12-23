@@ -1,6 +1,6 @@
 # irpf-local
 
-**IRPF brasileiro na sua máquina.** Leia exportações da B3, calcule custo médio, apure o DARF 6015 e simule a Lei nº 15.270/2025 — offline, com `Decimal` exato e zero dependências de runtime.
+**IRPF brasileiro na sua máquina.** Leia exportações da B3, calcule custo médio, apure o DARF 6015, monte as fichas PGD e simule a Lei nº 15.270/2025 — offline, com `Decimal` exato e zero dependências de runtime.
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
@@ -31,20 +31,24 @@ flowchart LR
   pos["posicao_inicial.json opcional"] --> engine
   rules["2026.json"] --> engine
   engine --> darf["DARF 6015"]
+  engine --> pgd["Fichas PGD"]
   engine --> lei["Relatório Lei 15.270/2025"]
   engine --> ui["Caderno Fiscal em 127.0.0.1"]
   engine -.->|"zero chamadas de rede"| offline["offline / Zero-PII"]
 ```
 
-Fluxo: `B3 .xlsx / CSV + posicao_inicial.json opcional` → motor `Decimal` da biblioteca padrão + `2026.json` embutido → DARF 6015 e relatório da Lei nº 15.270/2025. `irpf-local ui` abre esse mesmo motor numa página local.
+Fluxo: `B3 .xlsx / CSV + posicao_inicial.json opcional` → motor `Decimal` da biblioteca padrão + `2026.json` embutido → DARF 6015, Fichas PGD e relatório da Lei nº 15.270/2025. `irpf-local ui` abre esse mesmo motor numa página local.
 
 ## O que faz
 
-- Lê exportações `.xlsx` da Área do Investidor da B3 com um leitor nativo da biblioteca padrão, e aceita CSV como alternativa.
-- Calcula custo médio ponderado, posição inicial opcional e resultado mensal.
+- Lê exportações `.xlsx` da Área do Investidor da B3 com um leitor nativo da biblioteca padrão, aceita CSV e reconhece eventos corporativos e proventos.
+- Calcula custo médio ponderado, posição inicial opcional e resultado mensal. Desdobramento, grupamento e bonificação preservam o custo total.
 - Aplica o limite de isenção de R$ 20.000,00 nas vendas de ações, buckets isolados de prejuízo, compensação de IRRF e DARF 6015 com a regra de acumulação de R$ 10,00.
+- Monta fichas PGD prontas para copiar (`irpf-local pgd`): Bens e Direitos, rendimentos isentos, JCP e renda variável mês a mês.
+- Sinaliza o art. 6º-A da Lei nº 15.270/2025 quando os dividendos do mesmo pagador passam de R$ 50.000,00 no mês.
 - Simula os arts. 3º-A, 6º-A, 11-A e 16-A da Lei nº 15.270/2025 com `Decimal` e `legal_basis` em cada item.
-- Abre o **Caderno Fiscal**, bancada editorial local (`irpf-local ui`) para o simulador 2026, a apuração B3/DARF 6015 e as citações das regras empacotadas.
+- Abre o **Caderno Fiscal**, bancada editorial local (`irpf-local ui`) para o simulador 2026, a apuração B3/DARF 6015, as Fichas PGD e as citações das regras empacotadas.
+- Roda testes unitários, de plugin e ponta a ponta da interface local em Ubuntu, macOS e Windows.
 - Mostra a versão instalada e as instruções offline de atualização com `irpf-local update`.
 
 ## Começo rápido
@@ -71,6 +75,7 @@ irpf-local --version
 irpf-local info
 irpf-local rules check
 irpf-local b3 demo-b3.xlsx
+irpf-local pgd --demo --year 2026
 irpf-local simular-2026 --renda-mensal 6500 --json
 irpf-local ui --no-open
 irpf-local update
@@ -78,7 +83,7 @@ irpf-local update
 
 `irpf-local ui` sobe um servidor em `127.0.0.1:8765` (ou na próxima porta livre) e abre o Caderno Fiscal no navegador. Use `--no-open` para não abrir o navegador, `--port` para escolher a porta e mantenha `--host` em loopback. A página não carrega fontes, CDN nem analytics.
 
-A área B3 aceita `.xlsx` / `.csv` ou o botão **Carregar carteira demonstrativa (Zero-PII)** com uma carteira sintética.
+As áreas B3 e Fichas PGD aceitam `.xlsx` / `.csv` ou a carteira demonstrativa Zero-PII, com eventos corporativos e proventos.
 
 `scripts/generate_demo_b3.py` usa só a biblioteca padrão e grava tickers, datas e valores fictícios. Não envie exportações reais da corretora para o repositório.
 
@@ -130,6 +135,7 @@ Seus próprios arquivos:
 ```bash
 irpf-local b3 ./negociacoes-jan.xlsx ./negociacoes-fev.xlsx --json
 irpf-local b3 ./negociacoes.xlsx --posicao-inicial ./posicao_inicial.json
+irpf-local pgd ./negociacoes.xlsx --year 2026 --json
 ```
 
 Exemplo de `posicao_inicial.json`:

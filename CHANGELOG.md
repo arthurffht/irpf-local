@@ -7,6 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- `irpf-local pgd` and the Caderno Fiscal **Fichas PGD** tab: year-end Bens e Direitos, rendimentos isentos (códigos 09, 20 e 26), JCP exclusivo (código 10), and monthly renda variável with copy buttons plus JSON/CSV/TXT export.
+- Corporate actions (desdobramento, grupamento, bonificação) that preserve total cost basis and do not create DARF sales.
+- B3 proventos parsing for dividendos, JCP, and rendimentos de FII, including Lei nº 15.270/2025 art. 6º-A alerts when the same payer exceeds R$ 50.000,00 in a month.
+- End-to-end loopback UI tests, plugin manifest checks, and a tag-triggered release workflow for wheel and sdist artifacts.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

@@ -10,6 +10,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from irpf_local.decimal_utils import ZERO, quantize_money, to_decimal
+from irpf_local.ledger import CorporateAction
 from irpf_local.normalize import TradeEvent
 from irpf_local.rules_loader import load_assets, load_rules
 
@@ -176,12 +177,37 @@ def _is_vista(event: TradeEvent) -> bool:
     return mercado in {"", "VISTA", "MERCADO A VISTA", "VIS", "AVISTA"}
 
 
+def apply_corporate_action(position: Position, action: CorporateAction) -> None:
+    """Apply a split, reverse split, or bonus without creating a taxable sale."""
+    if action.tipo == "desdobramento":
+        if position.quantidade == 0:
+            raise ValueError(
+                f"desdobramento de {action.ticker} em {action.data.isoformat()} sem posição"
+            )
+        position.quantidade *= action.fator
+        return
+    if action.tipo == "grupamento":
+        if position.quantidade == 0:
+            raise ValueError(
+                f"grupamento de {action.ticker} em {action.data.isoformat()} sem posição"
+            )
+        position.quantidade /= action.fator
+        return
+    if action.tipo == "bonificacao":
+        position.quantidade += action.quantidade
+        position.custo_total += action.quantidade * action.custo_unitario
+        return
+    raise ValueError(f"evento corporativo não suportado: {action.tipo}")
+
+
 def build_monthly_results(
     events: list[TradeEvent],
     *,
     posicao_inicial: dict[str, Position] | None = None,
     rules: dict | None = None,
     assets: dict | None = None,
+    acoes_corporativas: list[CorporateAction] | None = None,
+    until: date | None = None,
 ) -> tuple[list[MonthBucket], dict[str, Position]]:
     rules = rules or load_rules()
     assets = assets or load_assets()
@@ -189,17 +215,31 @@ def build_monthly_results(
         ticker: Position(quantidade=pos.quantidade, custo_total=pos.custo_total)
         for ticker, pos in (posicao_inicial or {}).items()
     }
+    trades = [event for event in events if until is None or event.data <= until]
+    actions = [
+        action
+        for action in (acoes_corporativas or [])
+        if until is None or action.data <= until
+    ]
     by_day: dict[date, list[TradeEvent]] = defaultdict(list)
-    for event in events:
+    for event in trades:
         by_day[event.data].append(event)
+    actions_by_day: dict[date, list[CorporateAction]] = defaultdict(list)
+    for action in actions:
+        actions_by_day[action.data].append(action)
 
     months: dict[str, MonthBucket] = {}
     irrf_swing_rate = to_decimal(rules["irrf"]["swing_aliquota"])
     irrf_dt_rate = to_decimal(rules["irrf"]["day_trade_aliquota"])
     irrf_dispense = to_decimal(rules["irrf"]["swing_dispensa_mensal"])
 
-    for day in sorted(by_day):
-        day_events = by_day[day]
+    for day in sorted(set(by_day) | set(actions_by_day)):
+        for action in actions_by_day.get(day, []):
+            position = positions.setdefault(action.ticker, Position())
+            apply_corporate_action(position, action)
+        day_events = by_day.get(day, [])
+        if not day_events:
+            continue
         grouped: dict[tuple[str, str], list[TradeEvent]] = defaultdict(list)
         for event in day_events:
             grouped[(event.ticker, event.instituicao)].append(event)
