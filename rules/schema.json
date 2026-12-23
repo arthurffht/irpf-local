@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/arthurffht/irpf-local/rules/schema.json",
+  "title": "irpf-local tax rules",
+  "type": "object",
+  "required": [
+    "ano_calendario",
+    "versao",
+    "moeda",
+    "darf",
+    "aliquotas",
+    "irrf",
+    "isencao_acoes_vista",
+    "prejuizo_buckets",
+    "lei_15270",
+    "tabela_progressiva_mensal",
+    "tabela_progressiva_anual"
+  ],
+  "properties": {
+    "ano_calendario": { "type": "integer" },
+    "versao": { "type": "string" },
+    "moeda": { "type": "string" },
+    "verificado_em": { "type": "string" },
+    "darf": { "type": "object" },
+    "aliquotas": { "type": "object" },
+    "irrf": { "type": "object" },
+    "isencao_acoes_vista": { "type": "object" },
+    "prejuizo_buckets": { "type": "object" },
+    "lei_15270": { "type": "object" },
+    "tabela_progressiva_mensal": { "type": "array" },
+    "tabela_progressiva_anual": { "type": "array" }
+  }
+}

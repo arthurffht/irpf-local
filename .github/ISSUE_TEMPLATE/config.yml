@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security or privacy report
+    url: https://github.com/arthurffht/irpf-local/security/advisories/new
+    about: Report a vulnerability or Zero-PII concern privately. Do not attach personal tax files.
