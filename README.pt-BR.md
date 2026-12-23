@@ -21,7 +21,7 @@
 | Plataformas | Navegador / app do fornecedor | Excel / LibreOffice | **Linux, macOS, Windows, Termux** |
 | Assistentes de IA | Costumam enviar notas a uma API remota | Manual | **Plugin local pronto para Codex e Claude** |
 
-O núcleo e a CLI fazem **zero chamadas de rede**. A planilha da corretora não precisa sair do computador.
+O núcleo e a CLI padrão fazem **zero chamadas de rede**. A planilha da corretora não precisa sair do computador. O servidor opcional `irpf-local ui` escuta só em loopback. `irpf-local update --check-online` é a única consulta de rede, e só com autorização explícita.
 
 ## Arquitetura
 
@@ -32,10 +32,11 @@ flowchart LR
   rules["2026.json"] --> engine
   engine --> darf["DARF 6015"]
   engine --> lei["Relatório Lei 15.270/2025"]
+  engine --> ui["Caderno Fiscal em 127.0.0.1"]
   engine -.->|"zero chamadas de rede"| offline["offline / Zero-PII"]
 ```
 
-Fluxo: `B3 .xlsx / CSV + posicao_inicial.json opcional` → motor `Decimal` da biblioteca padrão + `2026.json` embutido → DARF 6015 e relatório da Lei nº 15.270/2025.
+Fluxo: `B3 .xlsx / CSV + posicao_inicial.json opcional` → motor `Decimal` da biblioteca padrão + `2026.json` embutido → DARF 6015 e relatório da Lei nº 15.270/2025. `irpf-local ui` abre esse mesmo motor numa página local.
 
 ## O que faz
 
@@ -43,6 +44,8 @@ Fluxo: `B3 .xlsx / CSV + posicao_inicial.json opcional` → motor `Decimal` da b
 - Calcula custo médio ponderado, posição inicial opcional e resultado mensal.
 - Aplica o limite de isenção de R$ 20.000,00 nas vendas de ações, buckets isolados de prejuízo, compensação de IRRF e DARF 6015 com a regra de acumulação de R$ 10,00.
 - Simula os arts. 3º-A, 6º-A, 11-A e 16-A da Lei nº 15.270/2025 com `Decimal` e `legal_basis` em cada item.
+- Abre o **Caderno Fiscal**, bancada editorial local (`irpf-local ui`) para o simulador 2026, a apuração B3/DARF 6015 e as citações das regras empacotadas.
+- Mostra a versão instalada e as instruções offline de atualização com `irpf-local update`.
 
 ## Começo rápido
 
@@ -69,7 +72,13 @@ irpf-local info
 irpf-local rules check
 irpf-local b3 demo-b3.xlsx
 irpf-local simular-2026 --renda-mensal 6500 --json
+irpf-local ui --no-open
+irpf-local update
 ```
+
+`irpf-local ui` sobe um servidor em `127.0.0.1:8765` (ou na próxima porta livre) e abre o Caderno Fiscal no navegador. Use `--no-open` para não abrir o navegador, `--port` para escolher a porta e mantenha `--host` em loopback. A página não carrega fontes, CDN nem analytics.
+
+A área B3 aceita `.xlsx` / `.csv` ou o botão **Carregar carteira demonstrativa (Zero-PII)** com uma carteira sintética.
 
 `scripts/generate_demo_b3.py` usa só a biblioteca padrão e grava tickers, datas e valores fictícios. Não envie exportações reais da corretora para o repositório.
 

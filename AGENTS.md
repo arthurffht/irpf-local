@@ -7,7 +7,7 @@ This repository is a local-first Brazilian IRPF calculator. When you operate on 
 3. Use `--json` when you need structured output.
 4. Treat every result as an estimate. Cite the `legal_basis` fields. Remind the user that this is not professional accounting or legal advice (Decreto-Lei nº 9.295/1946).
 5. Never invent tax rates. If `rules check` fails, stop and report the error.
-6. The core and CLI are offline. Do not add network calls, telemetry, or remote rule downloads.
+6. The core and default CLI are offline. Do not add telemetry or remote rule downloads. `irpf-local ui` is loopback-only. `irpf-local update --check-online` is opt-in.
 
 ## Useful commands
 
@@ -17,6 +17,8 @@ irpf-local info
 irpf-local rules check
 irpf-local b3 caminho/negociacoes.xlsx --json
 irpf-local simular-2026 --renda-mensal 6000.00 --dividendos-mensais 0 --json
+irpf-local ui --no-open
+irpf-local update
 ```
 
 Money values are `Decimal` strings. Do not convert them to binary floating point.

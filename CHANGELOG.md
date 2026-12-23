@@ -7,6 +7,17 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- Local Caderno Fiscal web UI via `irpf-local ui`, bound to loopback, with a per-process token, strict CSP, and the existing Decimal engine.
+- Synthetic Zero-PII demo portfolio, B3 `.xlsx`/`.csv` upload, and client-side JSON/CSV export.
+- `irpf-local update` with offline version/rules status and optional `--check-online` GitHub release check.
+- Cross-platform CI smoke checks for the UI help, updater, and a live loopback health/API call.
+
+## [0.1.1] - 2026-12-23
+
 ### Added
 
 - Bilingual README hero sections, architecture diagram, comparison table, and verified CLI demos.

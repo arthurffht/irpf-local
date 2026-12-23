@@ -28,6 +28,15 @@ class CliSmokeTests(unittest.TestCase):
         self.assertIn("irpf-local", output)
         self.assertIn("rules ok", output)
 
+    def test_ui_help_and_update(self) -> None:
+        with self.assertRaises(SystemExit) as ctx:
+            main(["ui", "--help"])
+        self.assertEqual(ctx.exception.code, 0)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(main(["update"]), 0)
+        self.assertIn("0.2.0", buf.getvalue())
+
     def test_simular_json(self) -> None:
         buf = io.StringIO()
         with redirect_stdout(buf):

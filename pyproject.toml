@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "irpf-local"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local-first, zero-dependency Brazilian IRPF calculator for B3 average cost, DARF 6015, and Lei 15.270/2025 simulation."
 readme = "README.md"
 license = { text = "MIT" }
@@ -21,6 +21,7 @@ keywords = [
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
+    "Environment :: Web Environment",
     "Intended Audience :: End Users/Desktop",
     "Intended Audience :: Financial and Insurance Industry",
     "License :: OSI Approved :: MIT License",
@@ -47,4 +48,4 @@ irpf-local = "irpf_local.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-irpf_local = ["py.typed", "rules/*.json"]
+irpf_local = ["py.typed", "rules/*.json", "web/*"]

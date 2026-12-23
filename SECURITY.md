@@ -4,11 +4,13 @@
 
 `irpf-local` is designed so that tax inputs never need to leave the user's machine.
 
-- The core library and CLI make **zero network calls**.
-- There is no telemetry, crash reporting, analytics, or update check.
-- Brokerage spreadsheets, CSV files, and `posicao_inicial.json` are read locally and are not uploaded.
+- The core library and default CLI make **zero network calls**.
+- There is no telemetry, crash reporting, or analytics.
+- `irpf-local ui` binds to loopback (`127.0.0.1`) by default, serves only local assets, and requires a per-process token on `POST /api/*`.
+- `irpf-local update` stays offline unless the user passes `--check-online`.
+- Brokerage spreadsheets, CSV files, and `posicao_inicial.json` are read locally and are not uploaded to a remote service.
 - The project does not ask for CPF, account passwords, or broker credentials.
-- Tests include a socket guard that fails if core or CLI flows open a network socket.
+- Tests include a socket guard that fails if core or default CLI flows open a network socket.
 
 If a future contribution adds networking, it must be rejected unless it is an optional, clearly separated tool that is off by default. The default CLI path stays offline.
 
@@ -16,6 +18,7 @@ If a future contribution adds networking, it must be rejected unless it is an op
 
 | Version | Supported |
 | ------- | --------- |
+| 0.2.x   | Yes       |
 | 0.1.x   | Yes       |
 
 ## Reporting a vulnerability
