@@ -6,7 +6,7 @@
 
 - The core library and default CLI make **zero network calls**.
 - There is no telemetry, crash reporting, or analytics.
-- `irpf-local ui` binds to loopback (`127.0.0.1`) by default, serves only local assets, and requires a per-process token on `POST /api/*`.
+- `irpf-local ui` binds to loopback (`127.0.0.1`) by default, serves only local assets, checks the `Host` header, requires a per-process token on `POST /api/*`, and sends a strict Content-Security-Policy.
 - `irpf-local update` stays offline unless the user passes `--check-online`.
 - Brokerage spreadsheets, CSV files, and `posicao_inicial.json` are read locally and are not uploaded to a remote service.
 - The project does not ask for CPF, account passwords, or broker credentials.
@@ -18,8 +18,10 @@ If a future contribution adds networking, it must be rejected unless it is an op
 
 | Version | Supported |
 | ------- | --------- |
-| 0.2.x   | Yes       |
-| 0.1.x   | Yes       |
+| 0.4.x   | Yes       |
+| 0.3.x   | No        |
+| 0.2.x   | No        |
+| 0.1.x   | No        |
 
 ## Reporting a vulnerability
 
