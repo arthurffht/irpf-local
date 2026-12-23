@@ -1,7 +1,7 @@
 {
   "name": "irpf-local",
   "displayName": "IRPF Local",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Local-first Brazilian IRPF calculator for B3 average cost, DARF 6015, PGD fichas, Completa vs Simplificada, crypto, foreign investments, malha fina audit, Lei 15.270/2025 simulation, and the Caderno Fiscal loopback UI.",
   "author": {
     "name": "Arthur S. Santos",
