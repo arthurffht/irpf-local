@@ -411,7 +411,18 @@
           </div>
         </section>
       </main>
-      <footer class="colophon"><p data-i18n="app.disclaimer">Ferramenta de apoio ao cálculo. Não substitui contador com CRC: trabalhos técnicos de contabilidade seguem reservados nos termos do Decreto-Lei nº 9.295/1946. Confira a legislação oficial antes de pagar um DARF.</p></footer>
+      <footer class="colophon">
+        <div class="project-actions">
+          <button type="button" class="button small" id="save-project" data-i18n="project.save">Salvar projeto</button>
+          <button type="button" class="button small" id="load-project" data-i18n="project.load">Abrir projeto</button>
+          <input type="file" id="project-file" accept=".irpf.json" hidden>
+          <span data-i18n="project.note">O arquivo .irpf.json guarda os valores digitados. Anexe as planilhas novamente ao abrir.</span>
+        </div>
+        <div class="project-actions">
+          <button type="button" class="button small" id="check-update" data-i18n="update.check">Verificar atualizações</button>
+          <span id="update-result" role="status"></span>
+        </div>
+        <p data-i18n="app.disclaimer">Ferramenta de apoio ao cálculo. Não substitui contador com CRC: trabalhos técnicos de contabilidade seguem reservados nos termos do Decreto-Lei nº 9.295/1946. Confira a legislação oficial antes de pagar um DARF.</p></footer>
     </div>
   </div>
   <p class="sr-only" id="announcer" role="status"></p>

@@ -11,7 +11,7 @@ from irpf_local import __version__
 from irpf_local.rules_loader import RulesError, check_rules
 
 RELEASES_URL = "https://api.github.com/repos/arthurffht/irpf-local/releases/latest"
-INSTALL_COMMAND = "pip install --upgrade git+https://github.com/arthurffht/irpf-local.git"
+INSTALL_COMMAND = "pip install --upgrade irpf-local"
 USER_AGENT = f"irpf-local/{__version__}"
 
 

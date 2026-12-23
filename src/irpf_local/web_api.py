@@ -359,7 +359,7 @@ def rules_payload(*, lang: str = DEFAULT_LANG) -> dict[str, Any]:
             "instrucao": (
                 "As regras de 2026 viajam dentro do pacote instalado. "
                 "Para conferir a versão e as instruções de atualização, execute irpf-local update. "
-                "A consulta pela rede só ocorre com irpf-local update --check-online."
+                "A consulta pela rede só ocorre com irpf-local update --check-online ou ao clicar em Verificar atualizações."
             ),
         },
     }

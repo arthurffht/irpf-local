@@ -98,6 +98,47 @@
     await until(() => !one("#b3-results").ariaBusy && one("#b3-results .stats"), "CSV upload");
     click('#drop-b3 [data-drop-action="clear"]');
     check(!one("#b3-results").textContent && document.activeElement === one("#file-b3"), "Clear upload");
+    input("renda-mensal", "1234.56");
+    input("renda-anual", "99900.05");
+    input("ded-medicas", "75.09");
+    one("#alta-renda").checked = false;
+    await visit("deducoes");
+    const original = URL.createObjectURL;
+    let blob;
+    try {
+      URL.createObjectURL = (file) => { blob = file; return original.call(URL, file); };
+      click("#save-project");
+    } finally {
+      URL.createObjectURL = original;
+    }
+    const project = JSON.parse(await blob.text());
+    check(project.schema_version === 1 && project.app_version && project.state.tab === "deducoes", "Project schema");
+    check(project.state.amounts["ded-medicas"] === "75.09", "Exact project decimals");
+    async function openProject(text, expected) {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([text], "test.irpf.json"));
+      const picker = one("#project-file");
+      picker.files = transfer.files;
+      one("#toast").textContent = "";
+      picker.dispatchEvent(new Event("change"));
+      await until(() => one("#toast").textContent.includes(expected), "Project feedback " + expected);
+    }
+    await visit("simulador");
+    input("ded-medicas", "11");
+    input("renda-mensal", "5000");
+    one("#alta-renda").checked = true;
+    await openProject("{", "valid");
+    await openProject(JSON.stringify({ ...project, schema_version: 2 }), "Unsupported");
+    const invalid = structuredClone(project);
+    invalid.state.amounts["ded-medicas"] = 1.5;
+    await openProject(JSON.stringify(invalid), "valid");
+    check(one("#ded-medicas").value === "11", "Atomic import");
+    await openProject(JSON.stringify(project), "Project loaded");
+    await until(() => !one("#workspace-deducoes").hidden, "Restore active tab");
+    check(one("#ded-medicas").value === "75.09" && !one("#alta-renda").checked, "Restore inputs");
+    input("renda-mensal", "3000");
+    check(one("#renda-anual").value === "99,900.05", "Restore custom annual amount");
+    check(!performance.getEntriesByType("resource").some(e => e.name.includes("/api/check-update")), "Automatic update");
     check(!violations.length, "CSP violation " + violations.join(", "));
     check(performance.getEntriesByType("resource").every(entry =>
       entry.name === "about:srcdoc" || new URL(entry.name).origin === location.origin), "External request");

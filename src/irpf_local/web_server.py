@@ -326,6 +326,15 @@ class CadernoHandler(BaseHTTPRequestHandler):
         try:
             body = self._read_body()
             self._read_lang(body)
+            if path == "/api/check-update":
+                from irpf_local.update import INSTALL_COMMAND, check_online
+
+                self._send_json(200, {
+                    **check_online(),
+                    "comando_atualizacao": INSTALL_COMMAND,
+                    "release_url": "https://github.com/arthurffht/irpf-local/releases/latest",
+                })
+                return
             if path == "/api/simular-2026":
                 payload = parse_json_object(body)
                 self._send_json(200, simular_payload(payload, lang=self.lang))
