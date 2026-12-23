@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "irpf-local"
+version = "0.1.0"
+description = "Local-first, zero-dependency Brazilian IRPF calculator for B3 average cost, DARF 6015, and Lei 15.270/2025 simulation."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Arthur S. Santos" }]
+requires-python = ">=3.11"
+keywords = [
+    "irpf",
+    "brazil",
+    "b3",
+    "darf",
+    "income-tax",
+    "local-first",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/arthurffht/irpf-local"
+Repository = "https://github.com/arthurffht/irpf-local"
+Issues = "https://github.com/arthurffht/irpf-local/issues"
+Changelog = "https://github.com/arthurffht/irpf-local/blob/main/CHANGELOG.md"
+
+[project.scripts]
+irpf-local = "irpf_local.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+irpf_local = ["py.typed"]

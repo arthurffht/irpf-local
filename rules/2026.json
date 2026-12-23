@@ -1,0 +1,157 @@
+{
+  "ano_calendario": 2026,
+  "versao": "0.1.0",
+  "moeda": "BRL",
+  "verificado_em": "2026-12-23",
+  "notas": [
+    "Monetary values are decimal strings. Do not parse them as binary floating point.",
+    "MP 1.303/2025 lost validity; Lei 11.033/2004 rates and the R$ 20,000.00 monthly stock exemption remain in force for 2026."
+  ],
+  "darf": {
+    "codigo": "6015",
+    "descricao": "Ganhos líquidos em operações em bolsa - pessoa física",
+    "valor_minimo": "10.00",
+    "legal_basis": [
+      "Lei nº 9.430/1996, art. 68, caput: vedada a utilização de DARF para pagamento de tributos de valor inferior a R$ 10,00.",
+      "Lei nº 9.430/1996, art. 68, § 1º: o valor inferior a R$ 10,00 deve ser adicionado ao mesmo código de receita dos períodos subsequentes até atingir R$ 10,00 ou mais.",
+      "Receita Federal: o imposto mensal sobre ganhos líquidos em bolsa da pessoa física é recolhido no código 6015."
+    ]
+  },
+  "aliquotas": {
+    "operacoes_comuns": "0.15",
+    "day_trade": "0.20",
+    "fii_fiagro": "0.20",
+    "legal_basis": [
+      "Lei nº 11.033/2004, art. 2º, I: 20% no day trade.",
+      "Lei nº 11.033/2004, art. 2º, II: 15% nas demais hipóteses de ganho líquido em bolsa.",
+      "Lei nº 8.668/1993, art. 18: ganhos na alienação de cotas de FII à alíquota de 20%.",
+      "Lei nº 14.130/2021: Fiagro segue o regime dos FII para rendimentos e, na alienação em bolsa, o ganho líquido permanece fora da isenção de ações."
+    ]
+  },
+  "irrf": {
+    "swing_aliquota": "0.00005",
+    "swing_dispensa_mensal": "1.00",
+    "day_trade_aliquota": "0.01",
+    "legal_basis": [
+      "Lei nº 11.033/2004, art. 2º, § 1º, IV: IRRF de 0,005% sobre o valor da alienação no mercado à vista (dedo-duro).",
+      "Lei nº 11.033/2004, art. 2º, § 4º / IN RFB nº 1.585/2015, art. 63, § 4º: dispensada a retenção cujo valor mensal seja igual ou inferior a R$ 1,00.",
+      "Lei nº 9.959/2000, art. 8º: IRRF de 1% sobre o rendimento positivo de day trade.",
+      "IN RFB nº 1.585/2015, art. 65: day trade é a operação iniciada e encerrada no mesmo dia, com o mesmo ativo, na mesma instituição intermediadora."
+    ]
+  },
+  "isencao_acoes_vista": {
+    "limite_vendas_mensal": "20000.00",
+    "aplica_a": ["acao"],
+    "nao_aplica_a": ["day_trade", "etf", "fii", "fiagro", "bdr", "opcao", "termo"],
+    "legal_basis": [
+      "Lei nº 11.033/2004, art. 3º, I: isentos os ganhos líquidos de pessoa física no mercado à vista de ações quando o valor das alienações no mês for igual ou inferior a R$ 20.000,00.",
+      "IN RFB nº 1.585/2015, art. 59, § 2º: a isenção não se aplica a day trade, ETF de ações, nem a exercício de opções ou liquidação de termo.",
+      "O limite é um cliff: R$ 20.000,00 permanece isento; R$ 20.000,01 torna tributável o ganho líquido do mês nessas ações."
+    ]
+  },
+  "prejuizo_buckets": {
+    "operacoes_comuns": {
+      "compensa_com": ["operacoes_comuns"],
+      "legal_basis": [
+        "Lei nº 9.959/2000, art. 8º, § 6º e IN RFB nº 1.585/2015, art. 64: perdas de operações comuns não compensam ganhos de day trade."
+      ]
+    },
+    "day_trade": {
+      "compensa_com": ["day_trade"],
+      "legal_basis": [
+        "Lei nº 9.959/2000, art. 8º, § 6º: perdas de day trade somente compensam rendimentos de operações da mesma espécie."
+      ]
+    },
+    "fii_fiagro": {
+      "compensa_com": ["fii_fiagro"],
+      "legal_basis": [
+        "Lei nº 8.668/1993, art. 18 e IN RFB nº 1.585/2015, art. 37: ganhos de FII são tributados a 20% e apurados em separado das ações isentas.",
+        "Fiagro negociado em bolsa segue apuração isolada neste programa (bucket fii_fiagro)."
+      ]
+    }
+  },
+  "custo_medio": {
+    "metodo": "media_ponderada",
+    "legal_basis": [
+      "IN RFB nº 1.585/2015, art. 58: no mercado à vista, o custo de aquisição é a média ponderada dos custos unitários.",
+      "Despesas de compra somam-se ao custo; despesas de venda reduzem o valor de alienação."
+    ]
+  },
+  "tabela_progressiva_mensal": [
+    {"ate": "2428.80", "aliquota": "0.00", "deducao": "0.00"},
+    {"ate": "2826.65", "aliquota": "0.075", "deducao": "182.16"},
+    {"ate": "3751.05", "aliquota": "0.15", "deducao": "394.16"},
+    {"ate": "4664.68", "aliquota": "0.225", "deducao": "675.49"},
+    {"ate": null, "aliquota": "0.275", "deducao": "908.73"}
+  ],
+  "tabela_progressiva_anual": [
+    {"ate": "29145.60", "aliquota": "0.00", "deducao": "0.00"},
+    {"ate": "33919.80", "aliquota": "0.075", "deducao": "2185.92"},
+    {"ate": "45012.60", "aliquota": "0.15", "deducao": "4729.91"},
+    {"ate": "55976.16", "aliquota": "0.225", "deducao": "8105.85"},
+    {"ate": null, "aliquota": "0.275", "deducao": "10904.66"}
+  ],
+  "desconto_simplificado": {
+    "mensal": "607.20",
+    "anual": "17640.00",
+    "legal_basis": [
+      "Lei nº 15.191/2025 e tabelas da Receita Federal para 2026: desconto simplificado mensal de R$ 607,20.",
+      "Lei nº 9.250/1995, art. 10, X, incluído pela Lei nº 15.270/2025: limite anual de R$ 17.640,00 a partir do ano-calendário de 2026."
+    ]
+  },
+  "lei_15270": {
+    "lei": "Lei nº 15.270, de 26 de novembro de 2025",
+    "vigencia": "2026-01-01",
+    "art_3a": {
+      "isencao_efetiva_ate": "5000.00",
+      "reducao_maxima_ate_5000": "312.89",
+      "faixa_linear_ate": "7350.00",
+      "formula_linear": "978.62 - (0.133145 * rendimentos_tributaveis_mensais)",
+      "coeficiente": "0.133145",
+      "parcela": "978.62",
+      "legal_basis": [
+        "Lei nº 9.250/1995, art. 3º-A, incluído pela Lei nº 15.270/2025: redução mensal a partir de janeiro de 2026.",
+        "Até R$ 5.000,00: redução de até R$ 312,89, de modo que o imposto devido seja zero.",
+        "De R$ 5.000,01 a R$ 7.350,00: R$ 978,62 − (0,133145 × rendimentos tributáveis mensais).",
+        "Acima de R$ 7.350,00: nenhuma redução. A redução fica limitada ao imposto da tabela progressiva mensal."
+      ]
+    },
+    "art_6a": {
+      "limite_mensal_mesma_pj": "50000.00",
+      "aliquota": "0.10",
+      "legal_basis": [
+        "Lei nº 9.250/1995, art. 6º-A, incluído pela Lei nº 15.270/2025: lucros e dividendos pagos por uma mesma pessoa jurídica a uma mesma pessoa física residente, acima de R$ 50.000,00 no mês, sujeitam-se a IRRF de 10% sobre o total pago no mês.",
+        "§ 1º: vedadas quaisquer deduções da base de cálculo.",
+        "§ 3º: não se aplica a resultados apurados até 2025 nem a distribuição aprovada até 31/12/2025, nas condições legais."
+      ]
+    },
+    "art_11a": {
+      "isencao_efetiva_ate": "60000.00",
+      "reducao_maxima_ate_60000": "2694.15",
+      "faixa_linear_ate": "88200.00",
+      "formula_linear": "8429.73 - (0.095575 * rendimentos_tributaveis_anuais)",
+      "coeficiente": "0.095575",
+      "parcela": "8429.73",
+      "legal_basis": [
+        "Lei nº 9.250/1995, art. 11-A, incluído pela Lei nº 15.270/2025: redução anual a partir do exercício 2027, ano-calendário 2026.",
+        "Até R$ 60.000,00: redução de até R$ 2.694,15, de modo que o imposto devido seja zero.",
+        "De R$ 60.000,01 a R$ 88.200,00: R$ 8.429,73 − (0,095575 × rendimentos tributáveis anuais).",
+        "Acima de R$ 88.200,00: nenhuma redução. A redução fica limitada ao imposto da tabela progressiva anual."
+      ]
+    },
+    "art_16a": {
+      "piso": "600000.00",
+      "teto_aliquota_maxima": "1200000.00",
+      "aliquota_maxima": "0.10",
+      "formula_aliquota_percentual": "(REND / 60000) - 10",
+      "legal_basis": [
+        "Lei nº 9.250/1995, art. 16-A, incluído pela Lei nº 15.270/2025: tributação mínima quando a soma dos rendimentos do ano-calendário superar R$ 600.000,00.",
+        "§ 2º, I: alíquota de 10% para rendimentos iguais ou superiores a R$ 1.200.000,00.",
+        "§ 2º, II: entre R$ 600.000,00 e R$ 1.200.000,00, alíquota % = (REND/60.000) − 10.",
+        "§ 3º: do imposto mínimo deduzem-se o IR da declaração, o IRRF sobre rendimentos da base mínima e demais valores legais; se negativo, o devido é zero.",
+        "§ 5º: deduz-se também o IRRF antecipado nos termos do art. 6º-A.",
+        "O redutor do art. 16-B depende das demonstrações da pessoa jurídica e não é calculado automaticamente nesta versão."
+      ]
+    }
+  }
+}

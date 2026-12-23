@@ -1,0 +1,15 @@
+{
+  "name": "irpf-local",
+  "displayName": "IRPF Local",
+  "version": "0.1.0",
+  "description": "Local-first Brazilian IRPF calculator for B3 average cost, DARF 6015, and Lei 15.270/2025 simulation.",
+  "author": {
+    "name": "Arthur S. Santos",
+    "url": "https://github.com/arthurffht"
+  },
+  "homepage": "https://github.com/arthurffht/irpf-local",
+  "repository": "https://github.com/arthurffht/irpf-local",
+  "license": "MIT",
+  "keywords": ["irpf", "brazil", "b3", "darf", "tax", "local-first"],
+  "skills": "./skills/"
+}

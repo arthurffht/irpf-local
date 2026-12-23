@@ -1,0 +1,40 @@
+# Contributing to irpf-local
+
+Thank you for helping keep this calculator accurate, local-first, and auditable.
+
+## Ground rules
+
+- Runtime code must use the Python 3.11+ standard library only. Do not add third-party runtime dependencies.
+- All money and quantity math must use `decimal.Decimal`. Reject `float` inputs.
+- All file I/O must use `pathlib.Path` and explicit UTF-8 encoding.
+- Core and CLI must not open network sockets or send telemetry.
+- Do not commit real brokerage notes, tax returns, CPF numbers, or other personal data. Use synthetic fixtures only.
+- Tax-rule changes must cite the legal basis (`legal_basis`) and update `rules/` plus tests.
+
+## Development setup
+
+```bash
+python -m pip install -e .
+python -m unittest discover -s tests -v
+python -m irpf_local rules check
+```
+
+No extra packages are required to run the library, CLI, or tests.
+
+## Pull requests
+
+1. Keep changes focused and covered by `unittest` cases.
+2. Use Conventional Commits in English (`feat:`, `fix:`, `docs:`, `chore:`, `test:`).
+3. Describe any tax-rule interpretation and the statute or official page that supports it.
+4. Confirm the Zero-PII tests still pass.
+
+## Tax-rule updates
+
+Open a **Tax rule update** issue with:
+
+- the calendar year affected
+- the statute, normative instruction, or Receita Federal page
+- the old and new values
+- whether the change is verified against the official text
+
+Do not paste personal filings into issues or pull requests.
