@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>irpf-local · Caderno Fiscal</title>
+  <link rel="icon" href="./app/icon.svg">
+  <link rel="stylesheet" href="./app/styles.css">
+  <link rel="stylesheet" href="./landing.css">
+  <script src="./app/boot.js"></script>
+  <script defer src="./landing.js"></script>
+</head>
+<body>
+  <header>
+    <strong><img src="./app/icon.svg" width="32" height="32" alt="">irpf-local</strong>
+    <nav><button lang="pt-BR">PT-BR</button> | <button lang="en">EN</button>
+      <button id="theme" data-en="Switch theme">Trocar tema</button>
+    </nav>
+  </header>
+  <main>
+    <section class="lead">
+      <small data-en="Brazilian income tax  /  Personal edition">Imposto de renda  /  Pessoa física</small>
+      <h1 data-en="Your tax return starts on your device.">Seu imposto de renda começa aqui.</h1>
+      <p data-en="No installation, Python, terminal or CPF required. Everything runs in your browser.">Sem instalar nada, sem Python, sem terminal, sem pedir CPF. Roda 100% no seu navegador.</p>
+      <a href="./app/" data-en="Open Web App (100% in-browser)">Abrir Web App (100% no navegador)</a>
+      <strong class="badge" data-en="0 bytes sent to servers after loading">0 bytes enviados para servidores após carregar</strong>
+    </section>
+    <ol>
+      <li><h2 data-en="Open the notebook">Abra o caderno</h2>
+        <p data-en="Connect once to load the calculator. Try the sample portfolio first.">Conecte-se na primeira visita para carregar a calculadora. Experimente a carteira de exemplo.</p></li>
+      <li><h2 data-en="Enter your figures">Informe os valores</h2>
+        <p data-en="Enter your income or select B3 files. Your browser reads them locally.">Digite seus rendimentos ou selecione os arquivos da B3. O navegador lê tudo no próprio aparelho.</p></li>
+      <li><h2 data-en="Review and save">Confira e salve</h2>
+        <p data-en="Review estimates and legal references. Save a .irpf.json file to resume later.">Revise as estimativas e a base legal. Salve um arquivo .irpf.json para continuar depois.</p></li>
+    </ol>
+    <section class="dev">
+      <div>
+        <h2 data-en="For Developers &amp; AI Agents">Para Desenvolvedores e Agentes de IA</h2>
+        <p data-en="Python 3.11+ · Local web interface">Python 3.11+ · Interface web local</p>
+        <pre>pip install irpf-local
+irpf-local web</pre>
+      </div>
+      <div>
+        <p>Model Context Protocol (MCP)</p>
+        <pre>{
+  "mcpServers": {
+    "irpf-local": {"command":"irpf-local","args":["mcp","--no-fs"]}
+  }
+}</pre>
+        <p data-en="For local imports with a trusted offline client, replace --no-fs with two arguments, --allowed-dir and the folder path.">Para importar com um cliente offline de confiança, substitua --no-fs por dois argumentos, --allowed-dir e o caminho da pasta.</p>
+      </div>
+    </section>
+  </main>
+  <footer data-en="Estimates only. This tool does not provide professional accounting or legal advice (Decreto-Lei nº 9.295/1946).">Apenas estimativas. Não substitui orientação contábil ou jurídica profissional (Decreto-Lei nº 9.295/1946).</footer>
+</body>
+</html>

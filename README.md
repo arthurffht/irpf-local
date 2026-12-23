@@ -1,5 +1,9 @@
 # irpf-local
 
+[**Open the Web App**](https://arthurffht.github.io/irpf-local/) · No installation or CPF required. Calculations and files stay in your browser. Load it once online, then reopen the app offline after caching.
+
+For the command line, run `pip install irpf-local`. Start the local interface with `irpf-local web` or the Model Context Protocol server with `irpf-local mcp`. [Roadmap](ROADMAP.md)
+
 **Brazilian personal income tax, calculated on your own machine.** Why upload B3 spreadsheets, CPF, salary, and crypto history to a paid cloud service when Python's standard library can run the same math locally?
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
