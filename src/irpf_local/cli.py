@@ -15,6 +15,18 @@ from irpf_local.lei_15270 import simular_2026
 from irpf_local.rules_loader import RulesError, check_rules
 
 
+def _configure_stdio() -> None:
+    """Keep Portuguese legal text printable on Windows consoles."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if not callable(reconfigure):
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError, AttributeError):
+            continue
+
+
 def _money_arg(value: str) -> str:
     parse_decimal_text(value, name="valor")
     return value
@@ -82,6 +94,7 @@ def _print_sim_text(payload: dict) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    _configure_stdio()
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     if args.command is None:
