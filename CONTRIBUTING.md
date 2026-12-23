@@ -9,7 +9,7 @@ Thank you for helping keep this calculator accurate, local-first, and auditable.
 - All file I/O must use `pathlib.Path` and explicit UTF-8 encoding.
 - Core and CLI must not open network sockets or send telemetry.
 - Do not commit real brokerage notes, tax returns, CPF numbers, or other personal data. Use synthetic fixtures only.
-- Tax-rule changes must cite the legal basis (`legal_basis`) and update `rules/` plus tests.
+- Tax-rule changes must cite the legal basis (`legal_basis`) and update `src/irpf_local/rules/` plus tests.
 
 ## Development setup
 
@@ -17,6 +17,8 @@ Thank you for helping keep this calculator accurate, local-first, and auditable.
 python -m pip install -e .
 python -m unittest discover -s tests -v
 python -m irpf_local rules check
+python scripts/generate_demo_b3.py --output demo-b3.xlsx
+irpf-local b3 demo-b3.xlsx
 ```
 
 No extra packages are required to run the library, CLI, or tests.

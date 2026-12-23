@@ -47,4 +47,4 @@ irpf-local = "irpf_local.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-irpf_local = ["py.typed"]
+irpf_local = ["py.typed", "rules/*.json"]

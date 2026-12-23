@@ -22,11 +22,34 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
-      - name: Install package
-        run: python -m pip install -e .
-
       - name: Unit tests
+        env:
+          PYTHONPATH: src
         run: python -m unittest discover -s tests -v
 
-      - name: Rules check
-        run: python -m irpf_local rules check
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip setuptools
+          python -m pip install --no-deps --no-build-isolation .
+
+      - name: CLI version
+        run: irpf-local --version
+
+      - name: CLI info
+        run: irpf-local info
+
+      - name: Rules check from a clean working directory
+        working-directory: ${{ runner.temp }}
+        run: irpf-local rules check
+
+      - name: Simulate Lei 15.270/2025
+        working-directory: ${{ runner.temp }}
+        run: irpf-local simular-2026 --renda-mensal 6500 --json
+
+      - name: Generate synthetic B3 workbook
+        working-directory: ${{ runner.temp }}
+        run: python "${{ github.workspace }}/scripts/generate_demo_b3.py" --output demo-b3.xlsx
+
+      - name: Assess DARF 6015 from synthetic B3 workbook
+        working-directory: ${{ runner.temp }}
+        run: irpf-local b3 demo-b3.xlsx
