@@ -51,15 +51,19 @@ def find_rules_dir(explicit: Path | None = None) -> Path:
     if explicit is not None:
         candidates.append(explicit)
     here = Path(__file__).resolve()
+    # Installed wheels ship the JSON next to this module.
+    candidates.append(here.parent / "rules")
+    # Source checkouts historically kept rules/ at the repository root.
     candidates.extend(
         [
             Path.cwd() / "rules",
-            here.parent / "rules",
+            Path.cwd() / "src" / "irpf_local" / "rules",
             here.parents[2] / "rules" if len(here.parents) >= 3 else here.parent,
         ]
     )
     for parent in [Path.cwd(), *Path.cwd().parents]:
         candidates.append(parent / "rules")
+        candidates.append(parent / "src" / "irpf_local" / "rules")
     for parent in here.parents:
         candidates.append(parent / "rules")
 

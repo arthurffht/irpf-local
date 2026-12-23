@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Bilingual README hero sections, architecture diagram, comparison table, and verified CLI demos.
+- Standard-library `scripts/generate_demo_b3.py` for a synthetic, Zero-PII B3 workbook.
+- Cross-platform CI install of the built package plus live CLI smoke checks.
+
+### Fixed
+
+- Ship `2026.json`, `ativos_b3.json`, and `schema.json` inside the installed package so `pip install` works outside a source checkout.
+- Reconfigure CLI stdout and stderr to UTF-8 so Windows consoles can print legal-basis text that includes U+2212.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

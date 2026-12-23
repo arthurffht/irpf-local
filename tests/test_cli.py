@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import io
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -49,6 +52,28 @@ class CliSmokeTests(unittest.TestCase):
                 code = main(["b3", str(path), "--json"])
             self.assertEqual(code, 0)
             self.assertIn("2026-01", buf.getvalue())
+
+    def test_simular_json_on_cp1252_stdio(self) -> None:
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "cp1252"
+        completed = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "irpf_local",
+                "simular-2026",
+                "--renda-mensal",
+                "6500",
+                "--json",
+            ],
+            check=False,
+            capture_output=True,
+            env=env,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr.decode("utf-8", "replace"))
+        payload = completed.stdout.decode("utf-8")
+        self.assertIn("imposto_mensal_devido", payload)
+        self.assertIn("598.61", payload)
 
 
 if __name__ == "__main__":
