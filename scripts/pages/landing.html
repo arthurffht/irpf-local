@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="IRPF 2026 simulator · irpf-local">Simulador IRPF 2026 · irpf-local</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./landing.css">
+  <script defer src="./landing.js"></script>
+</head>
+<body>
+<header>
+  <strong><img src="./icon.svg" width="32" height="32" alt="">irpf-local</strong>
+  <button lang="pt-BR" id="pt">PT-BR</button> | <button lang="en" id="en">EN</button>
+  <button id="theme" aria-label="Tema escuro"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12A7.5 7.5 0 0 1 8 3a7.5 7.5 0 1 0 9 9Z"/></svg></button>
+</header>
+<main>
+  <section class="hero">
+    <div class="intro">
+      <small data-en="Personal income tax · Brazil">Imposto de renda · Pessoa física</small>
+      <h1 data-en="Find out in 2 minutes if you owe tax or could get a refund for IRPF 2026">Descubra em 2 minutos se você paga imposto ou tem restituição no IRPF 2026</h1>
+      <p data-en="Right in your browser, with no registration, CPF or data uploads.">Direto no navegador, sem cadastro, sem pedir CPF e sem enviar seus dados.</p>
+      <a class="cta" href="./app/"><span data-en="Estimate my tax now">Simular meu IRPF agora</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+    </div>
+    <article>
+      <div class="row"><h2 data-en="Monthly preview">Simulação mensal</h2><small>IRPF 2026</small></div>
+      <label for="income" data-en="Monthly taxable income">Renda tributável mensal</label>
+      <div class="amount">R$ <input id="income" inputmode="decimal" value="6.000,00" maxlength="12" autocomplete="off"></div>
+      <input id="slider" type="range" min="250000" max="1500000" step="1" value="600000" aria-label="Renda mensal">
+      <div class="row limits"><span id="min"></span><span id="max"></span></div>
+      <div class="summary">
+        <span data-en="Estimated monthly withholding">Imposto retido no mês (estimativa)</span>
+        <output for="slider income" id="tax"></output>
+        <div class="bar"><div id="portion"></div></div>
+        <div class="row"><span data-en="Before reduction">Antes da redução</span><b id="before"></b></div>
+        <div class="row saving"><span data-en="Tax reduction">Redução do imposto</span><b id="saving"></b></div>
+      </div>
+      <p data-en="Uses the simplified deduction. Your annual refund depends on your full return.">Com desconto simplificado. A restituição anual depende da declaração completa.</p>
+      <a href="./app/#simulador"><span data-en="Open full simulator">Abrir simulador completo</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+    </article>
+    <div class="trust">
+      <p><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 3 5v5q0 5 7 8 7-3 7-8V5ZM7 10l2 2 4-4"/></svg><span data-en="Runs in your browser. No data is sent to servers.">Funciona no seu navegador. Nenhum dado é enviado para servidores.</span></p>
+      <p><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9h12v8H4zM6 9V6a4 4 0 0 1 8 0v3m-4 3v2"/></svg><span data-en="No CPF or Gov.br password needed">Sem pedir CPF ou senha Gov.br</span></p>
+      <p><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 5l-5 5 5 5m8-10 5 5-5 5M12 3 8 17"/></svg><span data-en="Free and open source">Gratuito e código aberto</span></p>
+    </div>
+  </section>
+  <section class="guide">
+    <h2 data-en="Three steps to your estimate">Sua estimativa em três passos</h2>
+    <ol>
+      <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h12v16H4zM7 6h6M7 10h6M7 14h3"/></svg><h3 data-en="01 · Enter your income">01 · Informe sua renda</h3><p data-en="Use the taxable amount on your payslip.">Use o valor tributável do seu contracheque.</p></li>
+      <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h9m4 0h3M2 14h3m4 0h9M11 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 14a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><h3 data-en="02 · Adjust the figures">02 · Ajuste os valores</h3><p data-en="Add annual income and dividends in the full simulator.">Inclua a renda anual e os dividendos no simulador completo.</p></li>
+      <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14M7 13V9m4 4V6m4 7V3"/></svg><h3 data-en="03 · Review your estimate">03 · Confira o resultado</h3><p data-en="Compare your tax before and after the reduction.">Compare o imposto antes e depois da redução.</p></li>
+    </ol>
+  </section>
+  <details>
+    <summary data-en="For developers &amp; MCP">Para desenvolvedores &amp; MCP</summary>
+    <pre>pip install irpf-local
+irpf-local web</pre>
+    <pre>{
+  "mcpServers": {
+    "irpf-local": {"command":"irpf-local","args":["mcp","--no-fs"]}
+  }
+}</pre>
+  </details>
+</main>
+<footer>
+  <p data-en="Estimates only. This is not professional accounting or legal advice (Decree-Law 9,295/1946).">Estimativas que não substituem orientação contábil ou jurídica profissional (Decreto-Lei nº 9.295/1946).</p>
+  <p data-en="Monthly table and simplified deduction under Law 15,191/2025. Reduction under Law 9,250/1995, art. 3-A, added by Law 15,270/2025.">Tabela mensal e desconto simplificado conforme a Lei nº 15.191/2025. Redução conforme a Lei nº 9.250/1995, art. 3º-A, incluído pela Lei nº 15.270/2025.</p>
+</footer>
+</body>
+</html>

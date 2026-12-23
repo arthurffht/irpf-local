@@ -8,7 +8,30 @@
     : "Carregando o motor Python local no navegador…";
 
   const network = window.fetch.bind(window);
+  window.IRPF_I18N["pt-BR"]["status.local"] = "No navegador · Local";
+  window.IRPF_I18N.en["status.local"] = "In browser · Local";
+
   async function start() {
+    if ("serviceWorker" in navigator) {
+      try {
+        await navigator.serviceWorker.register("./sw.js");
+        if (!navigator.serviceWorker.controller) {
+          await Promise.race([
+            new Promise(resolve => navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true })),
+            new Promise(resolve => setTimeout(resolve, 3000)),
+          ]);
+        }
+      } catch {
+        console.warn("Offline cache unavailable");
+      }
+    }
+    await new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "./pyodide.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
     const [python, bundle] = await Promise.all([
       loadPyodide({ indexURL: new URL("./", location.href).href }),
       network("./irpf_local.zip").then(response => response.arrayBuffer()),
@@ -55,10 +78,4 @@ browser_request
     };
     document.body.append(script);
   });
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
-      console.warn("Offline cache unavailable");
-    });
-  }
 })();

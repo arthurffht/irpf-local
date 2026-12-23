@@ -4,6 +4,7 @@ import argparse
 import base64
 import hashlib
 import io
+import json
 import sys
 import tarfile
 import urllib.request
@@ -36,6 +37,7 @@ def build(output, archive=None):
     sys.path.insert(0, str(PACKAGE.parent))
     from irpf_local import __version__
     from irpf_local.dossie import DOSSIE_STYLE_HASH
+    from irpf_local.rules_loader import load_rules
 
     app = output / "app"
     app.mkdir(parents=True, exist_ok=True)
@@ -49,7 +51,17 @@ def build(output, archive=None):
 
     for name in ("app.js", "i18n.js", "boot.js", "styles.css"):
         (app / name).write_bytes((PACKAGE / "web" / name).read_bytes())
-    for name in ("index.html", "landing.css", "landing.js"):
+    rules = load_rules()
+    reduction = rules["lei_15270"]["art_3a"]
+    preview = {
+        "discount": rules["desconto_simplificado"]["mensal"],
+        "brackets": rules["tabela_progressiva_mensal"],
+        **{key: reduction[key] for key in ("isencao_efetiva_ate", "faixa_linear_ate", "parcela", "coeficiente")},
+    }
+    script = (PAGES / "landing.js").read_text(encoding="utf-8")
+    (output / "landing.js").write_text(script.replace("__RULES__", json.dumps(preview)), encoding="utf-8", newline="\n")
+    (output / "index.html").write_bytes((PAGES / "landing.html").read_bytes())
+    for name in ("icon.svg", "landing.css"):
         (output / name).write_bytes((PAGES / name).read_bytes())
     for name in ("pyodide-bridge.js", "manifest.webmanifest", "icon.svg", "pages.css"):
         (app / name).write_bytes((PAGES / name).read_bytes())
@@ -62,7 +74,6 @@ def build(output, archive=None):
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'sha256-{DOSSIE_STYLE_HASH}'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'none'">
 </head>""")
     html = html.replace('<script src="./app.js">', """<dialog id="engine" aria-live="polite" open>Carregando… / Loading…</dialog>
-  <script src="./pyodide.js"></script>
   <script src="./pyodide-bridge.js">""")
     (app / "index.html").write_text(html, encoding="utf-8", newline="\n")
     worker = (PAGES / "sw.js").read_bytes()

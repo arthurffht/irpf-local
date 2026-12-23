@@ -1,6 +1,4 @@
-#check-update, [data-i18n="status.local"] { display: none !important; }
-.local-pill::after { content: "No navegador · Zero-PII"; }
-:lang(en) .local-pill::after { content: "In browser · Zero-PII"; }
+#check-update { display: none !important; }
 #engine { visibility: visible; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 2rem; margin: auto; max-width: 90vw; }
 #engine::backdrop { background: rgb(10 30 22 / 55%); }
