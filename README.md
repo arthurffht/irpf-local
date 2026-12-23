@@ -3,7 +3,7 @@
 **Brazilian personal income tax, calculated on your own machine.** Why upload B3 spreadsheets, CPF, salary, and crypto history to a paid cloud service when Python's standard library can run the same math locally?
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
-[![Release v0.4.0](https://img.shields.io/github/v/release/arthurffht/irpf-local?label=release)](https://github.com/arthurffht/irpf-local/releases/tag/v0.4.0)
+[![Release v0.5.0](https://img.shields.io/github/v/release/arthurffht/irpf-local?label=release)](https://github.com/arthurffht/irpf-local/releases/tag/v0.5.0)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](pyproject.toml)
@@ -13,25 +13,25 @@ English · [Português (Brasil)](README.pt-BR.md)
 
 `irpf-local` is a local-first calculator for IRPF, Brazil's personal income tax. It reads trade files from B3, the Brazilian stock exchange; computes average cost in `decimal.Decimal`; assesses DARF 6015, the monthly payment slip for variable-income gains; compares Completa vs. Simplificada, the itemized and standard-deduction annual filing models; prices Brazilian-custody crypto and foreign holdings; flags malha fina risks, the audit hold used by Receita Federal, Brazil's tax authority; and writes copy-ready forms for the PGD, the Receita Federal desktop filing program. Caderno Fiscal, the local notebook UI, binds only to `127.0.0.1`. Runtime dependencies: none. Zero-PII means brokerage files and taxpayer identifiers stay on disk.
 
-## Caderno Fiscal · v0.4.0
+## Caderno Fiscal · v0.5.0
 
-Live screenshots from the loopback UI. Demo figures are synthetic. The light theme is Papel Moeda (“banknote paper”); the dark theme is Tinta Escura (“dark ink”).
+Live screenshots from the loopback UI in English; every screen, message, and printed dossier is also available in Brazilian Portuguese. Demo figures are synthetic. The light theme is Papel Moeda (“banknote paper”); the dark theme is Tinta Escura (“dark ink”).
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/caderno-completa-vs-simplificada.png" alt="Caderno Fiscal light theme: itemized versus standard deduction for a synthetic 2026 household" width="100%">
-      <p><strong>Light theme · Completa vs. Simplificada.</strong> Annual taxable income R$&nbsp;120,000.00, two dependents, medical expenses R$&nbsp;8,000.00, education, INSS (social security), and PGBL (private pension). The standard deduction produces R$&nbsp;17,244.34 of tax; the itemized model produces R$&nbsp;10,514.63, a saving of R$&nbsp;6,729.71. Education and PGBL amounts above the statutory caps are flagged in the same panel.</p>
+      <img src="docs/screenshots/caderno-completa-vs-simplificada-en.png" alt="Caderno Fiscal light theme: itemized versus standard deduction for a synthetic 2026 household" width="100%">
+      <p><strong>Light theme · Completa vs. Simplificada.</strong> Annual taxable income R$&nbsp;120,000.00, two dependents, medical expenses R$&nbsp;8,000.00, education, INSS (social security), and PGBL (private pension). The standard deduction produces R$&nbsp;17,244.34 of tax; the itemized model produces R$&nbsp;10,514.63, a saving of R$&nbsp;6,729.71. Education and PGBL amounts above the statutory caps are flagged beside the field and in the results.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/caderno-cripto-exterior-dark.png" alt="Caderno Fiscal dark theme: monthly crypto assessment with the R$ 35,000 exemption" width="100%">
+      <img src="docs/screenshots/caderno-cripto-exterior-dark-en.png" alt="Caderno Fiscal dark theme: monthly crypto assessment with the R$ 35,000 exemption" width="100%">
       <p><strong>Dark theme · Crypto and foreign holdings.</strong> Synthetic crypto ledger, month by month. February sales of R$&nbsp;18,980.00 stay inside the R$&nbsp;35,000.00 exemption. March sales of R$&nbsp;48,970.00 are taxable and DARF&nbsp;4600, the crypto capital-gains slip, shows R$&nbsp;1,042.22. Foreign holdings use the PTAX rate (official USD/BRL quote) printed in the input file; the calculator does not fetch quotes.</p>
     </td>
   </tr>
   <tr>
     <td colspan="2" valign="top">
-      <img src="docs/screenshots/caderno-auditoria-dossie.png" alt="Caderno Fiscal: malha fina audit with severity counts and printable dossier actions" width="100%">
-      <p><strong>Audit and printable dossier.</strong> Demo checklist with 12 findings: 7 high, 5 medium, 0 informational. High cards on screen include annual income above R$&nbsp;600,000.00 (Law 15.270/2025 art.&nbsp;16-A, the minimum-tax rule), crypto sales above R$&nbsp;35,000.00 in March 2026, and an open DARF&nbsp;6015 for February 2026. Print / Save PDF and Download HTML Dossier stay on this computer.</p>
+      <img src="docs/screenshots/caderno-auditoria-dossie-en.png" alt="Caderno Fiscal: malha fina audit with severity counts and printable dossier actions" width="100%">
+      <p><strong>Audit and printable dossier.</strong> Demo checklist with 12 findings: 7 high, 5 medium, 0 informational. High-severity items on screen include annual income above R$&nbsp;600,000.00 (Law 15.270/2025 art.&nbsp;16-A, the minimum-tax rule), crypto sales above R$&nbsp;35,000.00 in March 2026, and an open DARF&nbsp;6015 for February 2026. The dossier below the list prints, saves as PDF, or downloads as HTML without leaving this computer.</p>
     </td>
   </tr>
 </table>
@@ -60,10 +60,10 @@ pip install git+https://github.com/arthurffht/irpf-local.git
 irpf-local ui
 ```
 
-Prebuilt `irpf_local-0.4.0-py3-none-any.whl` and `irpf_local-0.4.0.tar.gz` are attached to [GitHub Releases v0.4.0](https://github.com/arthurffht/irpf-local/releases/tag/v0.4.0):
+Prebuilt `irpf_local-0.5.0-py3-none-any.whl` and `irpf_local-0.5.0.tar.gz` are attached to [GitHub Releases v0.5.0](https://github.com/arthurffht/irpf-local/releases/tag/v0.5.0):
 
 ```bash
-pip install https://github.com/arthurffht/irpf-local/releases/download/v0.4.0/irpf_local-0.4.0-py3-none-any.whl
+pip install https://github.com/arthurffht/irpf-local/releases/download/v0.5.0/irpf_local-0.5.0-py3-none-any.whl
 ```
 
 From a clone:
@@ -75,6 +75,8 @@ python -m pip install .
 ```
 
 `irpf-local ui` starts a loopback server on `127.0.0.1:8765` (or the next free port) and opens Caderno Fiscal. Use `--no-open` to skip the browser, `--port` to choose a port, and keep `--host` on loopback. The page loads no fonts, CDNs, or analytics.
+
+The `PT-BR | EN` switch in the top bar changes the whole interface, server messages, and the printable dossier. The first visit follows the browser language; `?lang=en` or `?lang=pt` in the address overrides it.
 
 Then run the synthetic demos:
 
@@ -90,6 +92,7 @@ irpf-local deducoes --demo --format json
 irpf-local cripto --demo --format json
 irpf-local exterior --demo --format json
 irpf-local audit --demo --export-html dossie.html
+irpf-local audit --demo --lang en --export-html dossier.html
 irpf-local update
 ```
 
@@ -102,10 +105,10 @@ irpf-local update
 | Math | Opaque | Binary floats and copy-paste | **`decimal.Decimal`; `float` is rejected** |
 | Legal trail | Rarely cited per line | Usually none | **`legal_basis` on every calculation** |
 | Runtime | Vendor stack | Excel / LibreOffice | **0 third-party runtime dependencies** |
-| Tests | Closed | None | **79 tests · Ubuntu, macOS, Windows · Python 3.11–3.13** |
+| Tests | Closed | None | **102 tests · Ubuntu, macOS, Windows · Python 3.11–3.13** |
 | Platforms | Browser / vendor app | Spreadsheet | **Linux, macOS, Windows, Termux** |
 
-## Capabilities · v0.4.0
+## Capabilities · v0.5.0
 
 1. **Law 15.270/2025 simulator** (`simular-2026`) — monthly and annual reduction, dividend withholding, and a minimum-tax sketch, each line tagged with `legal_basis`.
 2. **Itemized vs. standard deduction** (`deducoes`) — 20% simplified discount capped at R$&nbsp;17,640.00, Law 9.250/1995 deductions, art.&nbsp;11-A annual reduction, tax due or refund, and the cheaper model.
@@ -113,16 +116,16 @@ irpf-local update
 4. **Crypto (Normative Instruction 1.888/2019) and foreign holdings (Law 14.754/2023)** (`cripto`, `exterior`) — moving average cost, R$&nbsp;35,000.00 monthly crypto exemption, DARF&nbsp;4600, user-supplied PTAX, 15% annual foreign rate, loss carry-forward, and foreign-tax credit capped at 15%.
 5. **Copy-ready PGD forms** (`pgd`) — Bens e Direitos (assets and rights), exempt income, exclusive interest on equity, monthly variable income, plus crypto group 08 and foreign year-end holdings.
 6. **Malha fina detector and printable tax dossier** (`audit`) — severity, statute, and next step for unpaid DARF, exemption cliffs, missing corporate actions, dividend and IRPFM thresholds, deduction caps, crypto, and foreign income; HTML dossier for print or PDF.
-7. **Caderno Fiscal local UI** (`ui`) plus the offline rule checker (`rules check`, `update`) — light and dark themes, loopback only, bundled `2026.json`.
+7. **Caderno Fiscal local UI** (`ui`) plus the offline rule checker (`rules check`, `update`) — Portuguese and English, light and dark themes, 360px to wide desktop, loopback only, bundled `2026.json`.
 
 ## Engineering guarantees
 
 - Runtime uses the Python 3.11+ standard library only. Third-party runtime dependencies: **zero**.
 - Money and quantities are `decimal.Decimal`. `float` is rejected at the CLI and JSON boundary.
 - Core and default CLI make **zero network calls**. Tests include a socket guard.
-- `irpf-local ui` binds to loopback, checks the `Host` header, requires a per-process token on `POST /api/*`, and sends a strict Content-Security-Policy.
+- `irpf-local ui` binds to loopback, checks the `Host` header, requires a per-process token on `POST /api/*`, and sends a strict Content-Security-Policy with no inline scripts or styles.
 - Every computed item carries a `legal_basis` citation. If `rules check` fails, the calculator stops.
-- **79** automated tests run on Ubuntu, macOS, and Windows across Python 3.11, 3.12, and 3.13.
+- **102** automated tests run on Ubuntu, macOS, and Windows across Python 3.11, 3.12, and 3.13.
 - Tests and demos use synthetic data only. Real brokerage files never belong in the repository.
 - `irpf-local update --check-online` is the only opt-in network check.
 

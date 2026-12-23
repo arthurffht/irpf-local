@@ -7,6 +7,29 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- Caderno Fiscal in English and Brazilian Portuguese. The `PT-BR | EN` switch covers navigation, forms, validation, results, charts, exports, the rules reference, and the printable dossier, and retranslates loaded results without asking for the files again. The language comes from `?lang=`, then the saved choice, then the browser.
+- Optional `lang` on `/api/*`, as a query parameter or JSON field. Without it, responses stay in Portuguese and keep every existing field. Money fields are identical in both languages.
+- `irpf-local audit --lang en` for an English audit and dossier.
+- Collapsible sidebar on desktop and a drawer on small screens, addressable modules (`#b3`, `#pgd`, ...), drop zones that list the expected columns, sales-versus-limit charts, reviewed-item progress in the audit, and copy buttons that confirm.
+
+### Changed
+
+- Rebuilt the Caderno Fiscal interface with new light and dark themes, inline SVG icons, and layouts from 360px to 1920px.
+- Values copied for the PGD use a decimal comma. The *Discriminação* text stays in Portuguese in both languages because it is pasted into the official form.
+- Amounts inside sentences are formatted as `R$ 1.234,56` (`R$ 1,234.56` in English). JSON money fields are still plain decimal strings.
+- The Content-Security-Policy no longer allows inline styles, plugins, or a changed base URL.
+
+### Fixed
+
+- Two uploaded files with the same name no longer overwrite each other.
+- Amounts typed as `4.000,00` are accepted in every field, and cents are no longer dropped.
+- A refused `POST` no longer leaves its body to be read as the next request on the same connection.
+- The dossier shows Sim/Não instead of `True`/`False`.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added

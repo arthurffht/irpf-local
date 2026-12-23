@@ -14,6 +14,7 @@ from irpf_local.decimal_utils import ZERO, decimal_to_str, parse_decimal_text, q
 from irpf_local.deducoes import comparar_modelos, demo_deducoes
 from irpf_local.dossie import render_dossie_html
 from irpf_local.exterior import assess_exterior_path
+from irpf_local.i18n import DEFAULT_LANG, translate_static
 from irpf_local.lei_15270 import simular_2026
 from irpf_local.pgd import build_pgd_report
 from irpf_local.proventos import assess_proventos
@@ -89,7 +90,7 @@ def _comparison_block(
     }
 
 
-def simular_payload(payload: dict[str, Any]) -> dict[str, Any]:
+def simular_payload(payload: dict[str, Any], *, lang: str = DEFAULT_LANG) -> dict[str, Any]:
     renda_mensal = _optional_money(payload, "renda_mensal")
     renda_anual = _optional_money(payload, "renda_anual")
     dividendos = _optional_money(payload, "dividendos_mensais")
@@ -126,23 +127,35 @@ def simular_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "art_11a": items.get("reducao_art_11a", {}).get("legal_basis", []),
         "art_16a": items.get("aliquota_minima_art_16a", {}).get("legal_basis", []),
     }
-    return result
+    lei = load_rules()["lei_15270"]
+    result["faixas"] = {
+        "mensal": {
+            "isencao_efetiva_ate": lei["art_3a"]["isencao_efetiva_ate"],
+            "reducao_ate": lei["art_3a"]["faixa_linear_ate"],
+        },
+    }
+    return translate_static(result, lang)
+
+
+STATUS_LABELS = {
+    "isento": "Isento ≤ R$ 20k",
+    "darf": "DARF a pagar",
+    "acumulado": "Acumulado < R$ 10",
+}
 
 
 def _month_status(month: dict[str, Any]) -> list[str]:
-    pills: list[str] = []
+    codes: list[str] = []
     if month.get("isencao_acoes"):
-        pills.append("Isento ≤ R$ 20k")
-    pagar = to_decimal(month["darf_a_pagar"])
-    acumulado = to_decimal(month["darf_acumulado_proximo"])
-    if pagar > 0:
-        pills.append("DARF a pagar")
-    elif acumulado > 0:
-        pills.append("Acumulado < R$ 10")
-    return pills
+        codes.append("isento")
+    if to_decimal(month["darf_a_pagar"]) > 0:
+        codes.append("darf")
+    elif to_decimal(month["darf_acumulado_proximo"]) > 0:
+        codes.append("acumulado")
+    return codes
 
 
-def assess_paths(paths: list[Path]) -> dict[str, Any]:
+def assess_paths(paths: list[Path], *, lang: str = DEFAULT_LANG) -> dict[str, Any]:
     if not paths:
         raise ApiError("nenhum arquivo enviado")
     try:
@@ -164,7 +177,8 @@ def assess_paths(paths: list[Path]) -> dict[str, Any]:
         if month["isencao_acoes"]:
             meses_isentos += 1
         enriched = dict(month)
-        enriched["status"] = _month_status(month)
+        enriched["status_codigos"] = _month_status(month)
+        enriched["status"] = [STATUS_LABELS[code] for code in enriched["status_codigos"]]
         meses.append(enriched)
     payload["meses"] = meses
     payload["kpis"] = {
@@ -175,12 +189,13 @@ def assess_paths(paths: list[Path]) -> dict[str, Any]:
         "irrf_saldo": payload["irrf_saldo"],
         "darf_acumulado": payload["darf_acumulado"],
     }
+    payload["limite_isencao"] = load_rules()["isencao_acoes_vista"]["limite_vendas_mensal"]
     payload["origem"] = "sintetico" if any(path.name.startswith("demo-") for path in paths) else "upload"
     payload["disclaimer"] = (
         "Estimativa independente. Não substitui profissional habilitado "
         "nos termos do Decreto-Lei nº 9.295/1946."
     )
-    return payload
+    return translate_static(payload, lang)
 
 
 def pgd_paths(
@@ -189,6 +204,7 @@ def pgd_paths(
     year: int = 2026,
     cripto_file: Path | None = None,
     exterior_file: Path | None = None,
+    lang: str = DEFAULT_LANG,
 ) -> dict[str, Any]:
     if not paths and cripto_file is None and exterior_file is None:
         raise ApiError("nenhum arquivo enviado")
@@ -198,6 +214,7 @@ def pgd_paths(
             year=year,
             cripto_file=cripto_file,
             exterior_file=exterior_file,
+            lang=lang,
         )
     except (RulesError, ValueError, OSError) as exc:
         raise ApiError(str(exc)) from exc
@@ -210,7 +227,7 @@ def pgd_paths(
     return payload
 
 
-def deducoes_payload(payload: dict[str, Any]) -> dict[str, Any]:
+def deducoes_payload(payload: dict[str, Any], *, lang: str = DEFAULT_LANG) -> dict[str, Any]:
     renda = payload.get("renda_tributavel_anual", payload.get("renda_anual"))
     if renda in (None, ""):
         raise ApiError("informe renda_tributavel_anual")
@@ -227,17 +244,25 @@ def deducoes_payload(payload: dict[str, Any]) -> dict[str, Any]:
             livro_caixa=_optional_money(payload, "livro_caixa") or ZERO,
             irrf_retido=_optional_money(payload, "irrf_retido") or ZERO,
             carne_leao=_optional_money(payload, "carne_leao") or ZERO,
+            lang=lang,
         )
     except (ValueError, TypeError) as exc:
         raise ApiError(str(exc)) from exc
     return result
 
 
-def cripto_payload(path: Path, *, year: int = 2026) -> dict[str, Any]:
+def cripto_payload(
+    path: Path,
+    *,
+    year: int = 2026,
+    lang: str = DEFAULT_LANG,
+) -> dict[str, Any]:
     try:
-        return assess_cripto_path(path, year=year)
+        payload = assess_cripto_path(path, year=year, lang=lang)
+        payload["limite_isencao"] = load_rules()["ganho_capital"]["isencao_cripto_mensal"]
     except (RulesError, ValueError, OSError) as exc:
         raise ApiError(str(exc)) from exc
+    return payload
 
 
 def exterior_payload(
@@ -245,9 +270,15 @@ def exterior_payload(
     *,
     year: int = 2026,
     prejuizo_anterior: Any = 0,
+    lang: str = DEFAULT_LANG,
 ) -> dict[str, Any]:
     try:
-        return assess_exterior_path(path, year=year, prejuizo_anterior=prejuizo_anterior)
+        return assess_exterior_path(
+            path,
+            year=year,
+            prejuizo_anterior=prejuizo_anterior,
+            lang=lang,
+        )
     except (RulesError, ValueError, OSError) as exc:
         raise ApiError(str(exc)) from exc
 
@@ -263,7 +294,7 @@ def dossie_html(**kwargs: Any) -> str:
     return render_dossie_html(audit_payload(**kwargs))
 
 
-def rules_payload() -> dict[str, Any]:
+def rules_payload(*, lang: str = DEFAULT_LANG) -> dict[str, Any]:
     try:
         integrity = check_rules()
         rules = load_rules()
@@ -309,7 +340,7 @@ def rules_payload() -> dict[str, Any]:
             "legal_basis": list(rules["lei_14754"]["legal_basis"]),
         },
     ]
-    return {
+    payload = {
         "ok": True,
         "integridade": {
             "ano_calendario": integrity["ano_calendario"],
@@ -329,3 +360,4 @@ def rules_payload() -> dict[str, Any]:
             ),
         },
     }
+    return translate_static(payload, lang)

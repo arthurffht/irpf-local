@@ -104,6 +104,12 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--format", choices=("text", "json"), default="text")
     audit.add_argument("--json", action="store_true")
     audit.add_argument("--export-html", type=Path, default=None)
+    audit.add_argument(
+        "--lang",
+        choices=("pt-BR", "en"),
+        default="pt-BR",
+        help="Language of the findings and of the HTML dossier (default: pt-BR)",
+    )
 
     sim = sub.add_parser("simular-2026", help="Simulate Lei 15.270/2025 for calendar year 2026")
     sim.add_argument("--renda-mensal", type=_money_arg)
@@ -291,6 +297,7 @@ def _run_audit(args: argparse.Namespace) -> int:
         deducoes=deducoes,
         renda_anual=args.renda_anual,
         demo=args.demo,
+        lang=args.lang,
     )
     if args.export_html is not None:
         write_dossie_html(args.export_html, payload)

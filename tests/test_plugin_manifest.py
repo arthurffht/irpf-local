@@ -12,15 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 class PluginManifestTests(unittest.TestCase):
     def test_plugin_manifests_and_version_alignment(self) -> None:
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.4.0"', pyproject)
-        self.assertEqual(__version__, "0.4.0")
+        self.assertIn('version = "0.5.0"', pyproject)
+        self.assertEqual(__version__, "0.5.0")
 
         for relative in (".codex-plugin/plugin.json", ".claude-plugin/plugin.json"):
             path = ROOT / relative
             self.assertTrue(path.is_file(), relative)
             payload = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(payload["name"], "irpf-local")
-            self.assertEqual(payload["version"], "0.4.0")
+            self.assertEqual(payload["version"], "0.5.0")
             self.assertEqual(payload["license"], "MIT")
             self.assertTrue(payload["description"])
             self.assertEqual(payload["skills"], "./skills/")
