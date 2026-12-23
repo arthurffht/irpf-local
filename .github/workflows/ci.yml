@@ -56,3 +56,14 @@ jobs:
       - name: Assess DARF 6015 from synthetic B3 workbook
         working-directory: ${{ runner.temp }}
         run: irpf-local b3 demo-b3.xlsx
+
+      - name: UI help
+        run: irpf-local ui --help
+
+      - name: Offline update command
+        working-directory: ${{ runner.temp }}
+        run: irpf-local update
+
+      - name: Live local UI health and API check
+        working-directory: ${{ runner.temp }}
+        run: python "${{ github.workspace }}/scripts/smoke_installed_ui.py"

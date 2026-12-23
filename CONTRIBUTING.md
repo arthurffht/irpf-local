@@ -7,7 +7,7 @@ Thank you for helping keep this calculator accurate, local-first, and auditable.
 - Runtime code must use the Python 3.11+ standard library only. Do not add third-party runtime dependencies.
 - All money and quantity math must use `decimal.Decimal`. Reject `float` inputs.
 - All file I/O must use `pathlib.Path` and explicit UTF-8 encoding.
-- Core and CLI must not open network sockets or send telemetry.
+- Core and the default CLI must not open network sockets or send telemetry. The local UI may bind only to loopback. Online update checks require `--check-online`.
 - Do not commit real brokerage notes, tax returns, CPF numbers, or other personal data. Use synthetic fixtures only.
 - Tax-rule changes must cite the legal basis (`legal_basis`) and update `src/irpf_local/rules/` plus tests.
 

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="irpf-token" content="__IRPF_TOKEN__">
+  <meta name="color-scheme" content="light dark">
+  <title>Caderno Fiscal · irpf-local __IRPF_VERSION__</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="margin-rule" aria-hidden="true"></div>
+  <header class="masthead">
+    <div class="brand">
+      <svg class="emblem" viewBox="0 0 64 64" role="img" aria-label="Emblema do Caderno Fiscal">
+        <path class="emblem-shield" d="M32 4 L56 14 V32 C56 46 45 56 32 60 C19 56 8 46 8 32 V14 Z"/>
+        <path class="emblem-ledger" d="M20 20 H44 V46 H20 Z"/>
+        <path class="emblem-rule" d="M24 26 H40 M24 32 H40 M24 38 H36"/>
+        <path class="emblem-spine" d="M20 20 V46"/>
+      </svg>
+      <div>
+        <p class="eyebrow">Caderno Fiscal</p>
+        <h1>IRPF na sua mesa</h1>
+        <p class="lede">Simulação da Lei 15.270/2025, apuração B3 e DARF 6015 — tudo neste computador.</p>
+      </div>
+    </div>
+    <div class="mast-tools">
+      <span class="pill pill-offline">100% Local · 127.0.0.1 · Zero-PII</span>
+      <span class="pill pill-version">v__IRPF_VERSION__</span>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">
+        Tinta Escura
+      </button>
+    </div>
+  </header>
+
+  <nav class="workspace-tabs" aria-label="Áreas de trabalho">
+    <button type="button" class="tab is-active" data-workspace="simulador" aria-selected="true">
+      <span class="tab-kicker">I</span>
+      Simulador 2026
+    </button>
+    <button type="button" class="tab" data-workspace="b3" aria-selected="false">
+      <span class="tab-kicker">II</span>
+      Apuração B3 &amp; DARF 6015
+    </button>
+    <button type="button" class="tab" data-workspace="regras" aria-selected="false">
+      <span class="tab-kicker">III</span>
+      Regras Fiscais &amp; Atualização
+    </button>
+  </nav>
+
+  <main>
+    <section id="workspace-simulador" class="workspace is-active" aria-labelledby="titulo-simulador">
+      <div class="section-head">
+        <h2 id="titulo-simulador">Simulador 2026</h2>
+        <p>Lei nº 15.270/2025 · motor <span class="mono">Decimal</span> local</p>
+      </div>
+
+      <div class="sim-grid">
+        <form class="ledger-card" id="sim-form" autocomplete="off">
+          <h3>Rendimentos do caderno</h3>
+          <label class="field">
+            <span>Renda mensal tributável</span>
+            <div class="field-row">
+              <input type="range" id="renda-mensal-slider" min="0" max="20000" step="50" value="6500">
+              <input class="money-input mono" id="renda-mensal" inputmode="decimal" value="6500.00">
+            </div>
+          </label>
+          <label class="field">
+            <span>Renda anual tributável</span>
+            <div class="field-row">
+              <input type="range" id="renda-anual-slider" min="0" max="2400000" step="500" value="78000">
+              <input class="money-input mono" id="renda-anual" inputmode="decimal" value="78000.00">
+            </div>
+          </label>
+          <label class="field">
+            <span>Dividendos mensais do mesmo pagador</span>
+            <div class="field-row">
+              <input type="range" id="dividendos-slider" min="0" max="120000" step="500" value="0">
+              <input class="money-input mono" id="dividendos" inputmode="decimal" value="0.00">
+            </div>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="alta-renda" checked>
+            <span>Conferir tributação mínima de alta renda (art. 16-A)</span>
+          </label>
+          <p class="hint">Os valores viajam como texto decimal. O cálculo permanece no processo Python desta máquina.</p>
+        </form>
+
+        <div class="ledger-card result-card">
+          <h3>Comparativo do imposto</h3>
+          <div id="sim-status" class="status-line">Aguardando o motor local…</div>
+          <div class="compare-wrap">
+            <svg id="compare-chart" class="compare-chart" viewBox="0 0 520 148" role="img" aria-label="Comparação da regra anterior com a Lei 15.270/2025">
+              <text x="0" y="22" class="chart-label">Regra Anterior</text>
+              <rect x="150" y="8" width="280" height="22" class="bar-track"></rect>
+              <rect id="bar-old" x="150" y="8" width="0" height="22" class="bar-old"></rect>
+              <text id="bar-old-label" x="440" y="24" class="chart-value mono">R$ 0,00</text>
+              <text x="0" y="70" class="chart-label">Lei 15.270/2025</text>
+              <rect x="150" y="56" width="280" height="22" class="bar-track"></rect>
+              <rect id="bar-new" x="150" y="56" width="0" height="22" class="bar-new"></rect>
+              <text id="bar-new-label" x="440" y="72" class="chart-value mono">R$ 0,00</text>
+              <text x="0" y="118" class="chart-label">Economia no mês</text>
+              <text id="bar-save-label" x="150" y="118" class="chart-save mono">R$ 0,00</text>
+            </svg>
+          </div>
+          <dl class="kpi-grid" id="sim-kpis">
+            <div><dt>Imposto mensal devido</dt><dd class="mono" id="kpi-mensal">—</dd></div>
+            <div><dt>Imposto anual devido</dt><dd class="mono" id="kpi-anual">—</dd></div>
+            <div><dt>Economia anual</dt><dd class="mono" id="kpi-economia-anual">—</dd></div>
+            <div><dt>Alíquota efetiva</dt><dd class="mono" id="kpi-aliquota">—</dd></div>
+            <div><dt>IRRF dividendos</dt><dd class="mono" id="kpi-div">—</dd></div>
+            <div><dt>Mínimo art. 16-A</dt><dd class="mono" id="kpi-minimo">—</dd></div>
+          </dl>
+          <div class="legal-tags" id="legal-tags">
+            <button type="button" class="legal-tag" data-article="art_3a">art. 3º-A</button>
+            <button type="button" class="legal-tag" data-article="art_6a">art. 6º-A</button>
+            <button type="button" class="legal-tag" data-article="art_11a">art. 11-A</button>
+            <button type="button" class="legal-tag" data-article="art_16a">art. 16-A</button>
+          </div>
+          <div id="citation-panel" class="citation-panel" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workspace-b3" class="workspace" hidden aria-labelledby="titulo-b3">
+      <div class="section-head">
+        <h2 id="titulo-b3">Apuração B3 &amp; DARF 6015</h2>
+        <p>Custo médio, isenção de R$ 20.000,00, buckets isolados e regra dos R$ 10,00.</p>
+      </div>
+
+      <div class="b3-toolbar">
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="file-input" accept=".xlsx,.csv" multiple>
+          <strong>Solte aqui a exportação da B3</strong>
+          <span>Arquivos .xlsx ou .csv · até 10 MB · o arquivo não sai deste computador</span>
+        </label>
+        <button type="button" class="btn-brass" id="btn-demo">Carregar carteira demonstrativa (Zero-PII)</button>
+      </div>
+
+      <div id="b3-status" class="status-line">Nenhuma carteira carregada.</div>
+      <div id="b3-kpis" class="kpi-strip" hidden></div>
+      <div id="b3-buckets" class="bucket-row" hidden></div>
+      <div class="ledger-card table-card" id="b3-table-card" hidden>
+        <div class="table-head">
+          <h3>Livro mensal</h3>
+          <div class="export-row">
+            <button type="button" class="btn-ghost" id="btn-json">Exportar JSON</button>
+            <button type="button" class="btn-ghost" id="btn-csv">Exportar CSV</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="ledger-table" id="b3-table">
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th>Vendas de ações</th>
+                <th>Imposto após IRRF</th>
+                <th>DARF 6015</th>
+                <th>Acumulado</th>
+                <th>Situação</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="workspace-regras" class="workspace" hidden aria-labelledby="titulo-regras">
+      <div class="section-head">
+        <h2 id="titulo-regras">Regras Fiscais &amp; Atualização</h2>
+        <p>Integridade do arquivo empacotado <span class="mono">rules/2026.json</span>.</p>
+      </div>
+      <div class="ledger-card" id="rules-card">
+        <div id="rules-status" class="status-line">Conferindo as regras locais…</div>
+        <dl class="kpi-grid" id="rules-kpis"></dl>
+        <div id="rules-citations" class="citations"></div>
+        <div class="update-box">
+          <h3>Como atualizar</h3>
+          <p>Execute no terminal, sem abrir a rede:</p>
+          <pre class="mono">irpf-local update</pre>
+          <p>A consulta ao GitHub só acontece se você autorizar:</p>
+          <pre class="mono">irpf-local update --check-online</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <p>
+      Ferramenta de apoio ao cálculo. Não substitui contador com CRC.
+      Trabalhos técnicos de contabilidade permanecem reservados nos termos do
+      Decreto-Lei nº 9.295/1946. Confira a legislação oficial antes de pagar um DARF.
+    </p>
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>

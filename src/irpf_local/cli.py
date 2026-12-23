@@ -56,6 +56,22 @@ def build_parser() -> argparse.ArgumentParser:
     sim.add_argument("--renda-anual", type=_money_arg)
     sim.add_argument("--dividendos-mensais", type=_money_arg)
     sim.add_argument("--json", action="store_true")
+
+    ui = sub.add_parser("ui", help="Open the local Caderno Fiscal web interface")
+    ui.add_argument("--port", type=int, default=8765, help="Loopback port (default: 8765)")
+    ui.add_argument("--no-open", action="store_true", help="Do not open a browser window")
+    ui.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Loopback address only (default: 127.0.0.1)",
+    )
+
+    update = sub.add_parser("update", help="Show installed version and offline update instructions")
+    update.add_argument(
+        "--check-online",
+        action="store_true",
+        help="Opt in to a GitHub releases check with a 5s timeout",
+    )
     return parser
 
 
@@ -63,7 +79,9 @@ def _print_info() -> None:
     print(f"irpf-local {__version__}")
     print("Local-first Brazilian IRPF calculator")
     print("Runtime: Python standard library only")
-    print("Network: disabled in core and CLI")
+    print("Network: disabled in core and default CLI")
+    print("UI: irpf-local ui  (loopback only)")
+    print("Update: irpf-local update")
     print("License: MIT")
     print("Repository: https://github.com/arthurffht/irpf-local")
 
@@ -124,6 +142,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 _print_b3_text(payload)
             return 0
+        if args.command == "ui":
+            from irpf_local.web_server import run_ui
+
+            return run_ui(host=args.host, port=args.port, open_browser=not args.no_open)
+        if args.command == "update":
+            from irpf_local.update import (
+                check_online,
+                format_offline_report,
+                format_online_report,
+                installed_status,
+            )
+
+            status = installed_status()
+            print(format_offline_report(status))
+            if args.check_online:
+                print(format_online_report(check_online()))
+            return 0 if status["regras"].get("ok") else 1
         if args.command == "simular-2026":
             payload = simular_2026(
                 renda_mensal=(

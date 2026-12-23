@@ -21,7 +21,7 @@ English · [Português (Brasil)](README.pt-BR.md)
 | Platforms | Browser / vendor app | Excel / LibreOffice | **Linux, macOS, Windows, Termux** |
 | AI assistants | Often send notes to a remote API | Manual | **Local plugin ready for Codex and Claude** |
 
-The core and CLI make **zero network calls**. Brokerage files never need to leave the computer.
+The core and default CLI make **zero network calls**. Brokerage files never need to leave the computer. The optional `irpf-local ui` server binds only to loopback. `irpf-local update --check-online` is the only opt-in network check.
 
 ## Architecture
 
@@ -32,10 +32,11 @@ flowchart LR
   rules["2026.json"] --> engine
   engine --> darf["DARF 6015"]
   engine --> lei["Lei 15.270/2025 report"]
+  engine --> ui["Caderno Fiscal UI on 127.0.0.1"]
   engine -.->|"zero network calls"| offline["offline / Zero-PII"]
 ```
 
-Pipeline: `B3 .xlsx / CSV + optional posicao_inicial.json` → standard-library `Decimal` engine + bundled `2026.json` → DARF 6015 and Lei nº 15.270/2025 report.
+Pipeline: `B3 .xlsx / CSV + optional posicao_inicial.json` → standard-library `Decimal` engine + bundled `2026.json` → DARF 6015 and Lei nº 15.270/2025 report. `irpf-local ui` serves that same engine on a local page.
 
 ## What it does
 
@@ -43,6 +44,8 @@ Pipeline: `B3 .xlsx / CSV + optional posicao_inicial.json` → standard-library 
 - Computes weighted average cost, optional opening positions, and monthly realized results.
 - Applies the R$ 20,000.00 monthly stock-sale exemption cliff, isolated loss buckets, IRRF offsets, and DARF 6015 with the R$ 10.00 accumulation rule.
 - Simulates Lei nº 15.270/2025 arts. 3º-A, 6º-A, 11-A, and 16-A with `Decimal` arithmetic and a `legal_basis` on each output item.
+- Opens **Caderno Fiscal**, a local editorial workbench (`irpf-local ui`) for the 2026 simulator, B3/DARF 6015 assessment, and bundled rule citations.
+- Reports the installed version and offline upgrade instructions with `irpf-local update`.
 
 ## Quickstart
 
@@ -69,7 +72,13 @@ irpf-local info
 irpf-local rules check
 irpf-local b3 demo-b3.xlsx
 irpf-local simular-2026 --renda-mensal 6500 --json
+irpf-local ui --no-open
+irpf-local update
 ```
+
+`irpf-local ui` starts a loopback server on `127.0.0.1:8765` (or the next free port) and opens Caderno Fiscal in the browser. Use `--no-open` to skip the browser, `--port` to choose a port, and keep `--host` on loopback. The page never loads fonts, CDNs, or analytics.
+
+The B3 workspace accepts a drop of `.xlsx` / `.csv` files or **Carregar carteira demonstrativa (Zero-PII)** for a synthetic portfolio.
 
 `scripts/generate_demo_b3.py` is standard-library only and writes fictional tickers, dates, and amounts. Do not commit real brokerage exports.
 
