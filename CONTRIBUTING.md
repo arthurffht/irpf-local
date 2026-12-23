@@ -19,9 +19,14 @@ python -m unittest discover -s tests -v
 python -m irpf_local rules check
 python scripts/generate_demo_b3.py --output demo-b3.xlsx
 irpf-local b3 demo-b3.xlsx
+irpf-local pgd --demo --year 2026
+irpf-local deducoes --demo
+irpf-local cripto --demo
+irpf-local exterior --demo
+irpf-local audit --demo --export-html dossie.html
 ```
 
-No extra packages are required to run the library, CLI, or tests.
+No extra packages are required to run the library, CLI, or tests. The suite currently contains 79 tests and is run on Ubuntu, macOS, and Windows with Python 3.11, 3.12, and 3.13.
 
 ## Pull requests
 
