@@ -9,29 +9,29 @@
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](pyproject.toml)
 [![Offline / Zero-PII](https://img.shields.io/badge/offline-Zero--PII-0A7B83.svg)](SECURITY.md)
 
-English · [Português (Brasil)](README.pt-BR.md)
+English · [Brazilian Portuguese](README.pt-BR.md)
 
-`irpf-local` is a local-first calculator for IRPF, Brazil's personal income tax. It reads trade files from B3, the Brazilian stock exchange; computes average cost in `decimal.Decimal`; assesses DARF 6015, the monthly payment slip for variable-income gains; compares Completa vs. Simplificada, the itemized and standard-deduction annual filing models; prices Brazilian-custody crypto and foreign holdings; flags malha fina risks, the audit hold used by Receita Federal, Brazil's tax authority; and writes copy-ready forms for the PGD, the Receita Federal desktop filing program. Caderno Fiscal, the local notebook UI, binds only to `127.0.0.1`. Runtime dependencies: none. Zero-PII means brokerage files and taxpayer identifiers stay on disk.
+`irpf-local` is a local-first calculator for IRPF, Brazil's personal income tax. It reads trade files from B3, the Brazilian stock exchange; computes average cost in `decimal.Decimal`; assesses DARF 6015, the monthly payment slip for variable-income gains; compares itemized and standard deductions; prices Brazilian-custody crypto and foreign holdings; flags potential audit holds by Brazil's tax authority; and writes copy-ready forms for the PGD, the Receita Federal desktop filing program. Caderno Fiscal, the local notebook UI, binds only to `127.0.0.1`. Runtime dependencies: none. Zero-PII means brokerage files and taxpayer identifiers stay on disk.
 
 ## Caderno Fiscal · v0.5.0
 
-Live screenshots from the loopback UI in English; every screen, message, and printed dossier is also available in Brazilian Portuguese. Demo figures are synthetic. The light theme is Papel Moeda (“banknote paper”); the dark theme is Tinta Escura (“dark ink”).
+Switch between English and Brazilian Portuguese (EN | PT-BR) across the entire interface, including messages and printable dossiers. The redesigned light and dark themes are shown below with synthetic demo data. Collapse the sidebar on desktop or open it as a drawer on mobile.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/caderno-completa-vs-simplificada-en.png" alt="Caderno Fiscal light theme: itemized versus standard deduction for a synthetic 2026 household" width="100%">
-      <p><strong>Light theme · Completa vs. Simplificada.</strong> Annual taxable income R$&nbsp;120,000.00, two dependents, medical expenses R$&nbsp;8,000.00, education, INSS (social security), and PGBL (private pension). The standard deduction produces R$&nbsp;17,244.34 of tax; the itemized model produces R$&nbsp;10,514.63, a saving of R$&nbsp;6,729.71. Education and PGBL amounts above the statutory caps are flagged beside the field and in the results.</p>
+      <img src="docs/screenshots/v050-en-simulator-light.png" alt="Itemized and standard deductions in light mode, with estimated savings and deduction limits" width="100%">
+      <p><strong>Light theme · Itemized vs. standard.</strong> For this demo household, itemizing saves an estimated R$&nbsp;6,729.71. The highlighted amounts show how much of the education and private pension expenses exceeds the deduction limits.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/caderno-cripto-exterior-dark-en.png" alt="Caderno Fiscal dark theme: monthly crypto assessment with the R$ 35,000 exemption" width="100%">
-      <p><strong>Dark theme · Crypto and foreign holdings.</strong> Synthetic crypto ledger, month by month. February sales of R$&nbsp;18,980.00 stay inside the R$&nbsp;35,000.00 exemption. March sales of R$&nbsp;48,970.00 are taxable and DARF&nbsp;4600, the crypto capital-gains slip, shows R$&nbsp;1,042.22. Foreign holdings use the PTAX rate (official USD/BRL quote) printed in the input file; the calculator does not fetch quotes.</p>
+      <img src="docs/screenshots/v050-en-crypto-dark.png" alt="Crypto and foreign assets in dark mode, showing monthly sales, taxable gains and year-end holdings" width="100%">
+      <p><strong>Dark theme · Crypto and foreign assets.</strong> The chart compares monthly sales with the exemption limit. March is the only taxable month in this example. The table below lists year-end holdings.</p>
     </td>
   </tr>
   <tr>
     <td colspan="2" valign="top">
-      <img src="docs/screenshots/caderno-auditoria-dossie-en.png" alt="Caderno Fiscal: malha fina audit with severity counts and printable dossier actions" width="100%">
-      <p><strong>Audit and printable dossier.</strong> Demo checklist with 12 findings: 7 high, 5 medium, 0 informational. High-severity items on screen include annual income above R$&nbsp;600,000.00 (Law 15.270/2025 art.&nbsp;16-A, the minimum-tax rule), crypto sales above R$&nbsp;35,000.00 in March 2026, and an open DARF&nbsp;6015 for February 2026. The dossier below the list prints, saves as PDF, or downloads as HTML without leaving this computer.</p>
+      <img src="docs/screenshots/v050-en-audit-light.png" alt="Audit checklist in light mode filtered to the seven high-severity findings" width="100%">
+      <p><strong>Audit and dossier.</strong> The demo flags 12 findings. The high-severity filter shows seven, each with a suggested next step, a legal basis and a checkbox to track review progress.</p>
     </td>
   </tr>
 </table>
@@ -43,7 +43,7 @@ Live screenshots from the loopback UI in English; every screen, message, and pri
 | **44,393,571** | IRPF 2026 returns filed, an all-time record, about **2.4%** above the previous year. **78%** still went through the desktop PGD; **59.8%** used the pre-filled return. | [Receita Federal, June 2026](https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/junho/irpf-2026-registra-recorde-de-entrega-de-declaracoes) |
 | **~15 million** | People reached by Law 15.270/2025 from January 2026: **10 million** newly exempt up to R$&nbsp;5,000.00 a month, and **5 million** with a gradual reduction up to R$&nbsp;7,350.00 a month. | [Ministério da Fazenda, November 2025](https://www.gov.br/fazenda/pt-br/assuntos/noticias/2025/novembro/presidente-sanciona-lei-que-amplia-isencao-do-imposto-de-renda-para-quem-ganha-ate-r-5-mil) |
 | **6.04 million** | Individual investors in variable income on B3 in October 2026, **21%** more than at the end of 2022. | [B3, November 2026](https://www.b3.com.br/pt_br/noticias/renda-variavel-chega-a-6-milhoes-de-investidores-com-avanco-de-mulheres-40-e-regioes-fora-do-sudeste.htm) |
-| **141,594 / R$&nbsp;498.5 million** | Taxpayers and delayed refunds in the December 2026 residual malha fina batch, after pendencies were corrected. The same batch also includes residual refunds from earlier years. | [Agência Brasil, December 2026](https://agenciabrasil.ebc.com.br/economia/noticia/2026-12/receita-abre-consulta-lote-da-malha-fina-do-imposto-de-renda) · [Receita Federal, December 2026](https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-abre-consulta-ao-lote-residual-de-restituicao-do-irpf-2026-nesta-terca-feira-22) |
+| **141,594 / R$&nbsp;498.5 million** | Taxpayers and delayed refunds in the December 2026 residual refund batch, after pendencies were corrected. The same batch also includes residual refunds from earlier years. | [Agência Brasil, December 2026](https://agenciabrasil.ebc.com.br/economia/noticia/2026-12/receita-abre-consulta-lote-da-malha-fina-do-imposto-de-renda) · [Receita Federal, December 2026](https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-abre-consulta-ao-lote-residual-de-restituicao-do-irpf-2026-nesta-terca-feira-22) |
 
 Law 15.270/2025 also withholds **10%** when dividends from one payer exceed R$&nbsp;50,000.00 in a month (art.&nbsp;6º-A) and applies IRPFM, the minimum personal income tax, when annual income exceeds R$&nbsp;600,000.00 (art.&nbsp;16-A). Source: [Law 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm).
 
@@ -144,7 +144,7 @@ flowchart LR
   engine -.->|"zero network calls"| offline["offline / Zero-PII"]
 ```
 
-Pipeline: `B3 .xlsx / CSV + optional opening positions` → standard-library `Decimal` engine + bundled `2026.json` → DARF 6015, PGD forms, Law 15.270/2025, itemized vs. standard deduction, crypto, foreign investments, and malha fina audit. `irpf-local ui` serves that same engine on a local page.
+Pipeline: `B3 .xlsx / CSV + optional opening positions` → standard-library `Decimal` engine + bundled `2026.json` → DARF 6015, PGD forms, Law 15.270/2025, itemized vs. standard deduction, crypto, foreign investments, and audit checks. `irpf-local ui` serves that same engine on a local page.
 
 ## CLI demos
 
@@ -237,15 +237,9 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-## AI agent integration (offline-only)
+## Offline integration
 
-This repository ships local plugin manifests and a skill file:
-
-- `.claude-plugin/plugin.json`
-- `.codex-plugin/plugin.json`
-- `skills/irpf-local/SKILL.md`
-
-An agent on this machine should call the local CLI, keep brokerage files on disk, and quote `legal_basis` from `--json` output. Personal tax files stay off remote APIs.
+Use the local CLI as described in `skills/irpf-local/SKILL.md`. Keep brokerage files on disk and cite `legal_basis` from the `--json` output.
 
 ## Legal disclaimer
 

@@ -9,29 +9,29 @@
 [![Zero dependências](https://img.shields.io/badge/depend%C3%AAncias-zero-brightgreen.svg)](pyproject.toml)
 [![Sem rede / Zero-PII](https://img.shields.io/badge/sem%20rede-Zero--PII-0A7B83.svg)](SECURITY.md)
 
-[English](README.md) · Português (Brasil)
+[Inglês](README.md) · Português (Brasil)
 
 O `irpf-local` calcula o Imposto de Renda da Pessoa Física no computador do contribuinte. Lê exportações da B3, calcula custo médio em `decimal.Decimal`, apura o DARF 6015, compara Completa vs. Simplificada, precifica cripto em custódia no Brasil e investimentos no exterior, aponta riscos de malha fina e monta fichas prontas para o PGD, o Programa Gerador da Declaração da Receita Federal. O Caderno Fiscal, a interface local, escuta só em `127.0.0.1`. Dependências de execução: nenhuma. Zero-PII significa que a planilha da corretora e o CPF não saem do disco.
 
 ## Caderno Fiscal · v0.5.0
 
-Capturas reais da interface local, que funciona inteira em português ou inglês, inclusive as mensagens e o dossiê impresso. Os números da demonstração são sintéticos. Papel Moeda é o tema claro; Tinta Escura é o tema escuro.
+Alterne entre inglês e português do Brasil (EN | PT-BR) em toda a interface, inclusive nas mensagens e nos dossiês para impressão. As capturas abaixo mostram os temas claro e escuro redesenhados com dados fictícios. No computador, é possível recolher a barra lateral. No celular, ela se abre como uma gaveta.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/caderno-completa-vs-simplificada.png" alt="Caderno Fiscal em Papel Moeda: Completa vs. Simplificada para um domicílio sintético de 2026" width="100%">
-      <p><strong>Papel Moeda · Completa vs. Simplificada.</strong> Renda tributável anual de R$&nbsp;120.000,00, dois dependentes, despesas médicas de R$&nbsp;8.000,00, educação, INSS e PGBL. O desconto simplificado resulta em imposto de R$&nbsp;17.244,34; o modelo completo, em R$&nbsp;10.514,63, com economia de R$&nbsp;6.729,71. Educação e PGBL acima do teto legal aparecem ao lado do campo e no resultado.</p>
+      <img src="docs/screenshots/v050-pt-simulador-light.png" alt="Completa e Simplificada no tema claro, com economia estimada e limites de dedução" width="100%">
+      <p><strong>Tema claro · Completa vs. Simplificada.</strong> Para esta família fictícia, a declaração completa gera uma economia estimada de R$&nbsp;6.729,71. Os destaques mostram quanto dos gastos com educação e PGBL ultrapassa os limites de dedução.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/caderno-cripto-exterior-dark.png" alt="Caderno Fiscal em Tinta Escura: apuração mensal de cripto com isenção de R$ 35 mil" width="100%">
-      <p><strong>Tinta Escura · Cripto e Exterior.</strong> Livro sintético de criptoativos, mês a mês. Em fevereiro as vendas somam R$&nbsp;18.980,00, dentro da isenção de R$&nbsp;35.000,00. Em março as vendas somam R$&nbsp;48.970,00, o ganho é tributado e o DARF&nbsp;4600 mostra R$&nbsp;1.042,22. O exterior usa a PTAX informada no arquivo; a calculadora não busca cotação.</p>
+      <img src="docs/screenshots/v050-pt-cripto-dark.png" alt="Cripto e Exterior no tema escuro, com vendas mensais, ganhos tributáveis e posições no fim do ano" width="100%">
+      <p><strong>Tema escuro · Cripto e Exterior.</strong> O gráfico compara as vendas mensais com o limite de isenção. Neste exemplo, só março tem imposto a pagar. A tabela abaixo mostra as posições no fim do ano.</p>
     </td>
   </tr>
   <tr>
     <td colspan="2" valign="top">
-      <img src="docs/screenshots/caderno-auditoria-dossie.png" alt="Caderno Fiscal: auditoria de malha fina com totais por severidade e ações do dossiê imprimível" width="100%">
-      <p><strong>Auditoria e dossiê imprimível.</strong> Lista demonstrativa com 12 achados: 7 altos, 5 médios, 0 informativos. Os itens de severidade alta na tela incluem renda anual acima de R$&nbsp;600.000,00 (Lei nº&nbsp;15.270/2025, art.&nbsp;16-A), alienações de criptoativos acima de R$&nbsp;35.000,00 em março de 2026 e DARF&nbsp;6015 em aberto em fevereiro de 2026. O dossiê, logo abaixo da lista, é impresso, salvo em PDF ou baixado em HTML sem sair deste computador.</p>
+      <img src="docs/screenshots/v050-pt-auditoria-light.png" alt="Auditoria no tema claro com filtro para os sete achados de alta gravidade" width="100%">
+      <p><strong>Auditoria e dossiê.</strong> A demonstração aponta 12 achados. O filtro de alta gravidade exibe sete, cada um com o próximo passo sugerido, a base legal e uma caixa para marcar a revisão.</p>
     </td>
   </tr>
 </table>
@@ -236,15 +236,9 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-## Integração com agentes de IA (somente local)
+## Integração local
 
-Este repositório traz manifestos de plugin local e um arquivo de habilidade:
-
-- `.claude-plugin/plugin.json`
-- `.codex-plugin/plugin.json`
-- `skills/irpf-local/SKILL.md`
-
-Um agente nesta máquina deve chamar a linha de comando local, manter os arquivos da corretora no disco e citar o `legal_basis` da saída `--json`. Arquivo fiscal pessoal fica fora de API remota.
+Use a linha de comando local conforme descrito em `skills/irpf-local/SKILL.md`. Mantenha os arquivos da corretora no disco e cite o campo `legal_basis` da saída `--json`.
 
 ## Aviso legal
 
