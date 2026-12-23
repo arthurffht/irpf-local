@@ -9,11 +9,18 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <svg class="watermark" viewBox="0 0 200 200" aria-hidden="true">
+    <circle cx="100" cy="100" r="86" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="100" cy="100" r="70" fill="none" stroke="currentColor" stroke-width="1"/>
+    <path d="M100 28 L118 78 H170 L128 108 L144 160 L100 130 L56 160 L72 108 L30 78 H82 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+  </svg>
   <div class="margin-rule" aria-hidden="true"></div>
+  <div class="toast" id="copy-toast" role="status" aria-live="polite"></div>
   <header class="masthead">
     <div class="brand">
       <svg class="emblem" viewBox="0 0 64 64" role="img" aria-label="Emblema do Caderno Fiscal">
         <path class="emblem-shield" d="M32 4 L56 14 V32 C56 46 45 56 32 60 C19 56 8 46 8 32 V14 Z"/>
+        <circle class="emblem-seal" cx="32" cy="32" r="22"/>
         <path class="emblem-ledger" d="M20 20 H44 V46 H20 Z"/>
         <path class="emblem-rule" d="M24 26 H40 M24 32 H40 M24 38 H36"/>
         <path class="emblem-spine" d="M20 20 V46"/>
@@ -21,7 +28,7 @@
       <div>
         <p class="eyebrow">Caderno Fiscal</p>
         <h1>IRPF na sua mesa</h1>
-        <p class="lede">Simulação da Lei 15.270/2025, apuração B3, DARF 6015 e fichas PGD — tudo neste computador.</p>
+        <p class="lede">Simulação 2026, Completa vs Simplificada, B3, cripto, exterior, fichas PGD e auditoria — tudo neste computador.</p>
       </div>
     </div>
     <div class="mast-tools">
@@ -38,17 +45,29 @@
       <span class="tab-kicker">I</span>
       Simulador 2026
     </button>
-    <button type="button" class="tab" data-workspace="b3" aria-selected="false">
+    <button type="button" class="tab" data-workspace="deducoes" aria-selected="false">
       <span class="tab-kicker">II</span>
-      Apuração B3 &amp; DARF 6015
+      Completa vs Simplificada
+    </button>
+    <button type="button" class="tab" data-workspace="b3" aria-selected="false">
+      <span class="tab-kicker">III</span>
+      B3 &amp; DARF 6015
+    </button>
+    <button type="button" class="tab" data-workspace="cripto" aria-selected="false">
+      <span class="tab-kicker">IV</span>
+      Cripto &amp; Exterior
     </button>
     <button type="button" class="tab" data-workspace="pgd" aria-selected="false">
-      <span class="tab-kicker">III</span>
+      <span class="tab-kicker">V</span>
       Fichas PGD
     </button>
+    <button type="button" class="tab" data-workspace="audit" aria-selected="false">
+      <span class="tab-kicker">VI</span>
+      Auditoria &amp; Dossiê
+    </button>
     <button type="button" class="tab" data-workspace="regras" aria-selected="false">
-      <span class="tab-kicker">IV</span>
-      Regras Fiscais &amp; Atualização
+      <span class="tab-kicker">VII</span>
+      Regras &amp; Atualização
     </button>
   </nav>
 
@@ -94,22 +113,22 @@
           <h3>Comparativo do imposto</h3>
           <div id="sim-status" class="status-line">Aguardando o motor local…</div>
           <div class="compare-wrap">
-            <svg id="compare-chart" class="compare-chart" viewBox="0 0 520 148" role="img" aria-label="Comparação da regra anterior com a Lei 15.270/2025">
+            <svg id="compare-chart" class="compare-chart" viewBox="0 0 560 148" role="img" aria-label="Comparação da regra anterior com a Lei 15.270/2025">
               <text x="0" y="22" class="chart-label">Regra Anterior</text>
-              <rect x="150" y="8" width="280" height="22" class="bar-track"></rect>
+              <rect x="150" y="8" width="250" height="22" class="bar-track"></rect>
               <rect id="bar-old" x="150" y="8" width="0" height="22" class="bar-old"></rect>
-              <text id="bar-old-label" x="440" y="24" class="chart-value mono">R$ 0,00</text>
+              <text id="bar-old-label" x="410" y="24" class="chart-value mono">R$ 0,00</text>
               <text x="0" y="70" class="chart-label">Lei 15.270/2025</text>
-              <rect x="150" y="56" width="280" height="22" class="bar-track"></rect>
+              <rect x="150" y="56" width="250" height="22" class="bar-track"></rect>
               <rect id="bar-new" x="150" y="56" width="0" height="22" class="bar-new"></rect>
-              <text id="bar-new-label" x="440" y="72" class="chart-value mono">R$ 0,00</text>
+              <text id="bar-new-label" x="410" y="72" class="chart-value mono">R$ 0,00</text>
               <text x="0" y="118" class="chart-label">Economia no mês</text>
               <text id="bar-save-label" x="150" y="118" class="chart-save mono">R$ 0,00</text>
             </svg>
           </div>
           <dl class="kpi-grid" id="sim-kpis">
-            <div><dt>Imposto mensal devido</dt><dd class="mono" id="kpi-mensal">—</dd></div>
-            <div><dt>Imposto anual devido</dt><dd class="mono" id="kpi-anual">—</dd></div>
+            <div><dt>Imposto mensal devido</dt><dd class="hero-figure" id="kpi-mensal">—</dd></div>
+            <div><dt>Imposto anual devido</dt><dd class="hero-figure" id="kpi-anual">—</dd></div>
             <div><dt>Economia anual</dt><dd class="mono" id="kpi-economia-anual">—</dd></div>
             <div><dt>Alíquota efetiva</dt><dd class="mono" id="kpi-aliquota">—</dd></div>
             <div><dt>IRRF dividendos</dt><dd class="mono" id="kpi-div">—</dd></div>
@@ -123,6 +142,72 @@
           </div>
           <div id="citation-panel" class="citation-panel" hidden></div>
         </div>
+      </div>
+    </section>
+
+    <section id="workspace-deducoes" class="workspace" hidden aria-labelledby="titulo-deducoes">
+      <div class="section-head">
+        <h2 id="titulo-deducoes">Completa vs. Simplificada</h2>
+        <p>Desconto de 20% limitado a R$ 17.640,00 e deduções legais do art. 8º da Lei nº 9.250/1995, com a redução anual do art. 11-A.</p>
+      </div>
+      <div class="sim-grid">
+        <form class="ledger-card" id="deducoes-form" autocomplete="off">
+          <h3>Rendimentos e despesas</h3>
+          <label class="field"><span>Renda tributável anual</span>
+            <input class="money-input mono" id="ded-renda" inputmode="decimal" value="120000.00"></label>
+          <label class="field"><span>Dependentes</span>
+            <input class="money-input mono" id="ded-dependentes" inputmode="numeric" value="2"></label>
+          <label class="field"><span>Despesas médicas</span>
+            <input class="money-input mono" id="ded-medicas" inputmode="decimal" value="8000.00"></label>
+          <label class="field"><span>Educação do titular</span>
+            <input class="money-input mono" id="ded-edu-titular" inputmode="decimal" value="4000.00"></label>
+          <label class="field"><span>Educação do dependente</span>
+            <input class="money-input mono" id="ded-edu-dep" inputmode="decimal" value="2000.00"></label>
+          <label class="field"><span>INSS</span>
+            <input class="money-input mono" id="ded-inss" inputmode="decimal" value="9600.00"></label>
+          <label class="field"><span>PGBL</span>
+            <input class="money-input mono" id="ded-pgbl" inputmode="decimal" value="15000.00"></label>
+          <label class="field"><span>Pensão alimentícia judicial</span>
+            <input class="money-input mono" id="ded-pensao" inputmode="decimal" value="0.00"></label>
+          <label class="field"><span>Livro-caixa</span>
+            <input class="money-input mono" id="ded-livro" inputmode="decimal" value="0.00"></label>
+          <label class="field"><span>IRRF retido na fonte</span>
+            <input class="money-input mono" id="ded-irrf" inputmode="decimal" value="10000.00"></label>
+          <label class="field"><span>Carnê-leão pago</span>
+            <input class="money-input mono" id="ded-carne" inputmode="decimal" value="0.00"></label>
+          <button type="button" class="btn-brass" id="btn-deducoes-demo">Carregar caderno demonstrativo</button>
+        </form>
+        <div class="ledger-card result-card">
+          <h3>Comparativo do ajuste anual</h3>
+          <div id="deducoes-status" class="status-line">Aguardando o motor local…</div>
+          <div id="deducoes-banner" class="recommend-banner" hidden></div>
+          <div class="compare-wrap" id="deducoes-bars" hidden>
+            <div class="bar-meter">
+              <div class="bar-meter-row">
+                <span>Simplificada</span>
+                <div class="bar-meter-track"><div id="bar-simplificada" class="bar-meter-fill brass"></div></div>
+                <strong class="mono" id="bar-simplificada-label">R$ 0,00</strong>
+              </div>
+              <div class="bar-meter-row">
+                <span>Completa</span>
+                <div class="bar-meter-track"><div id="bar-completa" class="bar-meter-fill jade"></div></div>
+                <strong class="mono" id="bar-completa-label">R$ 0,00</strong>
+              </div>
+              <p class="bar-meter-save">Economia <strong class="mono" id="bar-ded-save">R$ 0,00</strong></p>
+            </div>
+          </div>
+          <div id="deducoes-avisos" class="citation-panel" hidden></div>
+        </div>
+      </div>
+      <div class="compare-cards compare-cards-wide" id="deducoes-cards" hidden>
+        <article class="ledger-card" id="card-simplificada">
+          <h3>Simplificada</h3>
+          <dl class="kpi-grid" id="ded-simp-kpis"></dl>
+        </article>
+        <article class="ledger-card" id="card-completa">
+          <h3>Completa</h3>
+          <dl class="kpi-grid" id="ded-comp-kpis"></dl>
+        </article>
       </div>
     </section>
 
@@ -170,6 +255,53 @@
       </div>
     </section>
 
+    <section id="workspace-cripto" class="workspace" hidden aria-labelledby="titulo-cripto">
+      <div class="section-head">
+        <h2 id="titulo-cripto">Cripto &amp; Exterior</h2>
+        <p>Custo médio em Decimal, isenção mensal de R$ 35.000,00 e Lei nº 14.754/2023 com PTAX informada no arquivo.</p>
+      </div>
+      <div class="upload-stack">
+        <div class="upload-row ledger-card">
+          <label class="dropzone" id="cripto-dropzone">
+            <input type="file" id="cripto-file-input" accept=".csv,.json">
+            <strong>Solte o CSV/JSON de criptoativos</strong>
+            <span>data, ativo, operacao, quantidade, preco_unitario, taxas</span>
+          </label>
+          <button type="button" class="btn-brass btn-compact" id="btn-cripto-demo">Carregar cripto demonstrativo</button>
+        </div>
+        <div class="upload-row ledger-card">
+          <label class="dropzone" id="exterior-dropzone">
+            <input type="file" id="exterior-file-input" accept=".csv,.json">
+            <strong>Solte o CSV/JSON do exterior</strong>
+            <span>ticker, país, operação, data, quantidade, preço, moeda, PTAX, imposto exterior</span>
+          </label>
+          <button type="button" class="btn-brass btn-compact" id="btn-exterior-demo">Carregar exterior demonstrativo</button>
+        </div>
+      </div>
+      <div id="cripto-status" class="status-line">Nenhuma carteira de cripto ou exterior carregada.</div>
+      <div class="ledger-card table-card" id="cripto-card" hidden>
+        <div class="table-head"><h3>Criptoativos · mês a mês</h3></div>
+        <div class="table-scroll">
+          <table class="ledger-table" id="cripto-table">
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th>Vendas</th>
+                <th>Isenção 35 mil</th>
+                <th>Resultado<span class="th-legend">Ganho / prejuízo / líquido</span></th>
+                <th>Imposto DARF 4600</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ledger-card table-card" id="exterior-card" hidden>
+        <div class="table-head"><h3>Exterior · Lei nº 14.754/2023</h3></div>
+        <dl class="kpi-grid" id="exterior-kpis"></dl>
+      </div>
+    </section>
+
     <section id="workspace-pgd" class="workspace" hidden aria-labelledby="titulo-pgd">
       <div class="section-head">
         <h2 id="titulo-pgd">Fichas PGD</h2>
@@ -182,6 +314,7 @@
           <span>Negociações, eventos corporativos e proventos · o arquivo não sai deste computador</span>
         </label>
         <button type="button" class="btn-brass" id="btn-pgd-demo">Montar fichas da carteira demonstrativa</button>
+        <button type="button" class="btn-ghost" id="btn-pgd-completo">Incluir cripto e exterior demonstrativos</button>
       </div>
       <div id="pgd-status" class="status-line">Nenhuma ficha montada.</div>
       <div class="export-row pgd-export" id="pgd-export" hidden>
@@ -248,6 +381,25 @@
             <tbody></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <section id="workspace-audit" class="workspace" hidden aria-labelledby="titulo-audit">
+      <div class="section-head">
+        <h2 id="titulo-audit">Auditoria &amp; Dossiê</h2>
+        <p>Checklist de malha fina com severidade, base legal e dossiê imprimível.</p>
+      </div>
+      <div class="export-row audit-actions no-print">
+        <button type="button" class="btn-brass" id="btn-audit-demo">Rodar auditoria demonstrativa</button>
+        <button type="button" class="btn-ghost" id="btn-print-dossie">Imprimir / Salvar PDF</button>
+        <button type="button" class="btn-ghost" id="btn-download-dossie">Baixar Dossiê HTML</button>
+      </div>
+      <div id="audit-status" class="status-line">Nenhuma auditoria executada.</div>
+      <div id="audit-resumo" class="kpi-strip" hidden></div>
+      <div id="audit-cards" class="audit-cards"></div>
+      <div class="ledger-card" id="audit-checklist-card" hidden>
+        <h3>Checklist interativo</h3>
+        <div id="audit-checklist"></div>
       </div>
     </section>
 

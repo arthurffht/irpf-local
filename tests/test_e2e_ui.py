@@ -85,6 +85,9 @@ class EndToEndUiServerTests(unittest.TestCase):
         html = body.decode("utf-8")
         self.assertIn("Caderno Fiscal", html)
         self.assertIn("Fichas PGD", html)
+        self.assertIn("Completa vs. Simplificada", html)
+        self.assertIn("Cripto &amp; Exterior", html)
+        self.assertIn("Auditoria &amp; Dossiê", html)
         self.assertNotIn("https://", html)
 
     def test_token_enforcement(self) -> None:
@@ -145,6 +148,74 @@ class EndToEndUiServerTests(unittest.TestCase):
         self.assertIn("csv", pgd)
         codes = {item["codigo"] for item in pgd["rendimentos_isentos"]}
         self.assertEqual(codes, {"09", "20", "26"})
+
+    def test_v040_tabs_and_endpoints(self) -> None:
+        status, _, raw = self._request(
+            "/api/deducoes-demo",
+            method="POST",
+            data=b"{}",
+            token=self.token,
+        )
+        self.assertEqual(status, 200, raw.decode("utf-8"))
+        deducoes = json.loads(raw.decode("utf-8"))
+        self.assertIn("recomendacao", deducoes)
+        self.assertEqual(deducoes["deducoes"]["pgbl_excesso"], "600.00")
+
+        status, _, raw = self._request(
+            "/api/cripto-demo",
+            method="POST",
+            data=b"{}",
+            token=self.token,
+        )
+        self.assertEqual(status, 200, raw.decode("utf-8"))
+        cripto = json.loads(raw.decode("utf-8"))
+        self.assertTrue(any(item["grupo_codigo"] == "08/01" for item in cripto["bens_e_direitos"]))
+
+        status, _, raw = self._request(
+            "/api/exterior-demo",
+            method="POST",
+            data=json.dumps({"year": 2026}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            token=self.token,
+        )
+        self.assertEqual(status, 200, raw.decode("utf-8"))
+        exterior = json.loads(raw.decode("utf-8"))
+        self.assertIn("imposto_a_pagar", exterior["totais"])
+
+        status, _, raw = self._request(
+            "/api/pgd-completo-demo",
+            method="POST",
+            data=json.dumps({"year": 2026}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            token=self.token,
+        )
+        self.assertEqual(status, 200, raw.decode("utf-8"))
+        pgd = json.loads(raw.decode("utf-8"))
+        grupos = {item["grupo"] for item in pgd["bens_e_direitos"]}
+        self.assertIn("08", grupos)
+        self.assertTrue(any(item["ticker"] == "AAPL" for item in pgd["bens_e_direitos"]))
+
+        status, _, raw = self._request(
+            "/api/audit-demo",
+            method="POST",
+            data=b"{}",
+            token=self.token,
+        )
+        self.assertEqual(status, 200, raw.decode("utf-8"))
+        audit = json.loads(raw.decode("utf-8"))
+        self.assertGreater(audit["resumo"]["total"], 0)
+
+        status, headers, raw = self._request(
+            "/api/dossie-demo",
+            method="POST",
+            data=b"{}",
+            token=self.token,
+        )
+        self.assertEqual(status, 200, raw.decode("utf-8"))
+        html = raw.decode("utf-8")
+        self.assertIn("Dossiê Fiscal 2026", html)
+        self.assertIn("@media print", html)
+        self.assertNotIn("https://", html)
 
     def test_csv_xlsx_upload_and_portuguese_utf8(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

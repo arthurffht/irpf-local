@@ -117,6 +117,31 @@ def _bens_e_direitos(
     return rows
 
 
+def _merge_extra_bens(
+    bens: list[dict[str, Any]],
+    extra: list[dict[str, Any]],
+    *,
+    ticker_key: str,
+) -> list[dict[str, Any]]:
+    merged = list(bens)
+    for item in extra:
+        merged.append(
+            {
+                "grupo": item["grupo"],
+                "codigo": item["codigo"],
+                "grupo_codigo": item["grupo_codigo"],
+                "rotulo": item["rotulo"],
+                "ticker": item.get("ticker") or item.get(ticker_key),
+                "classe": item.get("classe") or "exterior",
+                "quantidade": item["quantidade"],
+                "custo_medio": item.get("custo_medio") or item.get("custo_medio_brl"),
+                "situacao_31_12": item["situacao_31_12"],
+                "discriminacao": item["discriminacao"],
+            }
+        )
+    return merged
+
+
 def build_pgd_report(
     paths: list[Path] | None = None,
     *,
@@ -124,6 +149,9 @@ def build_pgd_report(
     posicao_inicial: Path | None = None,
     ledger: B3Ledger | None = None,
     darf_report: DarfReport | None = None,
+    cripto_file: Path | None = None,
+    exterior_file: Path | None = None,
+    prejuizo_exterior_anterior: Any = 0,
 ) -> dict[str, Any]:
     if year < 2000 or year > 2100:
         raise ValueError("ano-calendário inválido")
@@ -144,6 +172,22 @@ def build_pgd_report(
     proventos = assess_proventos(loaded.proventos, year=year, rules=rules)
     totais = proventos["totais"]
     bens = _bens_e_direitos(report.posicoes, year=year, rules=rules, assets=assets)
+    cripto_payload = None
+    exterior_payload = None
+    if cripto_file is not None:
+        from irpf_local.cripto import assess_cripto_path
+
+        cripto_payload = assess_cripto_path(cripto_file, year=year)
+        bens = _merge_extra_bens(bens, cripto_payload["bens_e_direitos"], ticker_key="ativo")
+    if exterior_file is not None:
+        from irpf_local.exterior import assess_exterior_path
+
+        exterior_payload = assess_exterior_path(
+            exterior_file,
+            year=year,
+            prejuizo_anterior=prejuizo_exterior_anterior,
+        )
+        bens = _merge_extra_bens(bens, exterior_payload["bens_e_direitos"], ticker_key="ticker")
     renda_variavel = []
     for month in year_months:
         renda_variavel.append(
@@ -195,6 +239,14 @@ def build_pgd_report(
             "valor": totais["rendimentos_fii"],
         },
     ]
+    if cripto_payload is not None:
+        isentos.append(
+            {
+                "codigo": "05",
+                "descricao": "Ganhos de capital na alienação de criptoativos com vendas mensais até R$ 35.000,00",
+                "valor": cripto_payload["totais"]["ganho_isento"],
+            }
+        )
     exclusiva = [
         {
             "codigo": "10",
@@ -216,6 +268,8 @@ def build_pgd_report(
         "rendimentos_exclusivos": exclusiva,
         "renda_variavel": renda_variavel,
         "proventos": proventos,
+        "cripto": cripto_payload,
+        "exterior": exterior_payload,
         "prejuizo_acumulado": {
             key: decimal_to_str(quantize_money(value))
             for key, value in report.prejuizo_acumulado.items()
@@ -223,7 +277,9 @@ def build_pgd_report(
         "legal_basis": list(rules["pgd"]["legal_basis"])
         + list(rules["isencao_acoes_vista"]["legal_basis"])
         + list(rules["lei_15270"]["art_6a"]["legal_basis"])
-        + list(rules["jcp"]["legal_basis"]),
+        + list(rules["jcp"]["legal_basis"])
+        + (list(rules["ganho_capital"]["legal_basis"]) if cripto_payload else [])
+        + (list(rules["lei_14754"]["legal_basis"]) if exterior_payload else []),
         "disclaimer": DISCLAIMER,
     }
     payload["texto"] = render_pgd_text(payload)
@@ -273,6 +329,19 @@ def render_pgd_text(payload: dict[str, Any]) -> str:
             f"(prejuízo acum. {fii['prejuizo_acumulado']}) · "
             f"IRRF dedo-duro {month['irrf_dedo_duro']} · "
             f"DARF 6015 {month['darf_6015']}"
+        )
+    if payload.get("cripto"):
+        lines.extend(["", "CRIPTOATIVOS — GANHO DE CAPITAL"])
+        lines.append(
+            f"Imposto anual {payload['cripto']['totais']['imposto_devido']} · "
+            f"ganho isento {payload['cripto']['totais']['ganho_isento']}"
+        )
+    if payload.get("exterior"):
+        lines.extend(["", "APLICAÇÕES NO EXTERIOR — LEI Nº 14.754/2023"])
+        totais_ext = payload["exterior"]["totais"]
+        lines.append(
+            f"Base {totais_ext['base_calculo']} · imposto a pagar {totais_ext['imposto_a_pagar']} · "
+            f"crédito exterior {totais_ext['credito_imposto_exterior']}"
         )
     alertas = payload["proventos"].get("alertas_art_6a") or []
     lines.extend(["", "LEI Nº 15.270/2025, ART. 6º-A — DIVIDENDOS POR PAGADOR"])

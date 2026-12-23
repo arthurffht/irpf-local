@@ -19,9 +19,16 @@ from urllib.parse import unquote, urlparse
 
 from irpf_local import __version__
 from irpf_local.demo_portfolio import write_demo_xlsx
+from irpf_local.demo_v040 import write_demo_cripto_csv, write_demo_exterior_csv
 from irpf_local.web_api import (
     ApiError,
     assess_paths,
+    audit_payload,
+    cripto_payload,
+    deducoes_payload,
+    demo_deducoes,
+    dossie_html,
+    exterior_payload,
     parse_json_object,
     pgd_paths,
     rules_payload,
@@ -57,17 +64,23 @@ def _json_bytes(payload: dict[str, Any]) -> bytes:
     return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
 
-def _safe_filename(name: str) -> str:
+def _safe_filename(name: str, *, allowed: set[str] | None = None) -> str:
     cleaned = Path(name.replace("\\", "/")).name
     if not cleaned or cleaned in {".", ".."}:
         raise ApiError("nome de arquivo inválido")
     suffix = Path(cleaned).suffix.lower()
-    if suffix not in {".xlsx", ".csv"}:
-        raise ApiError("envie um arquivo .xlsx ou .csv da B3")
+    permitted = allowed or {".xlsx", ".csv"}
+    if suffix not in permitted:
+        raise ApiError("envie um arquivo " + " ou ".join(sorted(permitted)))
     return cleaned
 
 
-def _parse_multipart(content_type: str, body: bytes) -> list[tuple[str, bytes]]:
+def _parse_multipart(
+    content_type: str,
+    body: bytes,
+    *,
+    allowed: set[str] | None = None,
+) -> list[tuple[str, bytes]]:
     header = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("utf-8")
     message = BytesParser(policy=email_policy).parsebytes(header + body)
     if not message.is_multipart():
@@ -82,9 +95,9 @@ def _parse_multipart(content_type: str, body: bytes) -> list[tuple[str, bytes]]:
             payload = b""
         if not isinstance(payload, (bytes, bytearray)):
             raise ApiError("conteúdo de arquivo inválido")
-        files.append((_safe_filename(filename), bytes(payload)))
+        files.append((_safe_filename(filename, allowed=allowed), bytes(payload)))
     if not files:
-        raise ApiError("nenhum arquivo .xlsx ou .csv encontrado no envio")
+        raise ApiError("nenhum arquivo encontrado no envio")
     return files
 
 
@@ -238,6 +251,46 @@ class CadernoHandler(BaseHTTPRequestHandler):
             if path == "/api/pgd-upload":
                 self._handle_pgd_upload(body)
                 return
+            if path == "/api/deducoes":
+                payload = parse_json_object(body)
+                self._send_json(200, deducoes_payload(payload))
+                return
+            if path == "/api/deducoes-demo":
+                self._send_json(200, demo_deducoes())
+                return
+            if path == "/api/cripto-demo":
+                self._handle_cripto_demo()
+                return
+            if path == "/api/cripto-upload":
+                self._handle_tabular_upload(body, kind="cripto")
+                return
+            if path == "/api/exterior-demo":
+                self._handle_exterior_demo(body)
+                return
+            if path == "/api/exterior-upload":
+                self._handle_tabular_upload(body, kind="exterior")
+                return
+            if path == "/api/audit-demo":
+                self._send_json(200, audit_payload(demo=True))
+                return
+            if path == "/api/audit":
+                payload = parse_json_object(body) if body else {}
+                self._send_json(
+                    200,
+                    audit_payload(
+                        demo=bool(payload.get("demo")),
+                        renda_anual=payload.get("renda_anual"),
+                        deducoes=payload.get("deducoes"),
+                    ),
+                )
+                return
+            if path == "/api/dossie-demo":
+                html = dossie_html(demo=True).encode("utf-8")
+                self._send(200, html, "text/html; charset=utf-8")
+                return
+            if path == "/api/pgd-completo-demo":
+                self._handle_pgd_completo_demo(body)
+                return
             self._send_json(404, {"ok": False, "erro": "não encontrado"})
         except ApiError as exc:
             self._send_json(exc.status, {"ok": False, "erro": str(exc)})
@@ -332,6 +385,67 @@ class CadernoHandler(BaseHTTPRequestHandler):
                 target.write_bytes(data)
                 paths.append(target)
             payload = pgd_paths(paths, year=year)
+            payload["origem"] = "upload"
+            self._send_json(200, payload)
+
+    def _handle_cripto_demo(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="irpf-cripto-") as tmp:
+            path = write_demo_cripto_csv(Path(tmp) / "demo-cripto.csv")
+            payload = cripto_payload(path)
+            payload["origem"] = "demo-zero-pii"
+            payload["aviso"] = "Carteira cripto demonstrativa sintética. Ativos e valores são fictícios."
+            self._send_json(200, payload)
+
+    def _handle_exterior_demo(self, body: bytes) -> None:
+        year = self._year_from_body(body)
+        with tempfile.TemporaryDirectory(prefix="irpf-exterior-") as tmp:
+            path = write_demo_exterior_csv(Path(tmp) / "demo-exterior.csv")
+            payload = exterior_payload(path, year=year)
+            payload["origem"] = "demo-zero-pii"
+            payload["aviso"] = (
+                "Carteira exterior demonstrativa sintética. Tickers, PTAX e valores são fictícios."
+            )
+            self._send_json(200, payload)
+
+    def _handle_pgd_completo_demo(self, body: bytes) -> None:
+        year = self._year_from_body(body)
+        with tempfile.TemporaryDirectory(prefix="irpf-pgd-completo-") as tmp:
+            b3 = write_demo_xlsx(Path(tmp) / "demo-carteira.xlsx")
+            cripto = write_demo_cripto_csv(Path(tmp) / "demo-cripto.csv")
+            exterior = write_demo_exterior_csv(Path(tmp) / "demo-exterior.csv")
+            payload = pgd_paths([b3], year=year, cripto_file=cripto, exterior_file=exterior)
+            payload["origem"] = "demo-zero-pii"
+            payload["aviso"] = (
+                "Fichas demonstrativas com B3, criptoativos e exterior sintéticos."
+            )
+            self._send_json(200, payload)
+
+    def _handle_tabular_upload(self, body: bytes, *, kind: str) -> None:
+        content_type = self.headers.get("Content-Type", "")
+        allowed = {".csv", ".json"}
+        files: list[tuple[str, bytes]]
+        if content_type.startswith("multipart/form-data"):
+            files = _parse_multipart(content_type, body, allowed=allowed)
+        elif content_type in {"text/csv", "application/csv", "application/json", "application/octet-stream"}:
+            filename = _safe_filename(
+                self.headers.get("X-Filename", "upload.csv"),
+                allowed=allowed,
+            )
+            files = [(filename, body)]
+        else:
+            raise ApiError("envie multipart/form-data com um arquivo .csv ou .json")
+        year_header = self.headers.get("X-IRPF-Year", "")
+        year = int(year_header) if year_header else 2026
+        with tempfile.TemporaryDirectory(prefix=f"irpf-{kind}-") as tmp:
+            name, data = files[0]
+            if len(data) > MAX_UPLOAD_BYTES:
+                raise ApiError("arquivo maior que o limite de 10 MB", status=413)
+            target = Path(tmp) / name
+            target.write_bytes(data)
+            if kind == "cripto":
+                payload = cripto_payload(target, year=year)
+            else:
+                payload = exterior_payload(target, year=year)
             payload["origem"] = "upload"
             self._send_json(200, payload)
 

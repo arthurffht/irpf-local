@@ -61,6 +61,20 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: irpf-local pgd --demo --year 2026 --json
 
+      - name: Completa vs Simplificada demo
+        working-directory: ${{ runner.temp }}
+        run: irpf-local deducoes --demo --format json
+
+      - name: Crypto and foreign investment demos
+        working-directory: ${{ runner.temp }}
+        run: |
+          irpf-local cripto --demo --format json
+          irpf-local exterior --demo --format json
+
+      - name: Malha fina audit and printable dossier
+        working-directory: ${{ runner.temp }}
+        run: irpf-local audit --demo --export-html dossie.html --format json
+
       - name: UI help
         run: irpf-local ui --help
 

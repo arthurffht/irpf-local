@@ -46,6 +46,10 @@ class ZeroPiiTests(unittest.TestCase):
                     self.assertEqual(main(["simular-2026", "--renda-mensal", "6000.00"]), 0)
                     self.assertEqual(main(["b3", str(path)]), 0)
                     self.assertEqual(main(["update"]), 0)
+                    self.assertEqual(main(["deducoes", "--demo", "--format", "json"]), 0)
+                    self.assertEqual(main(["cripto", "--demo", "--format", "json"]), 0)
+                    self.assertEqual(main(["exterior", "--demo", "--format", "json"]), 0)
+                    self.assertEqual(main(["audit", "--demo", "--format", "json"]), 0)
 
 
 if __name__ == "__main__":

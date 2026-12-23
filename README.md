@@ -1,6 +1,6 @@
 # irpf-local
 
-**Brazilian IRPF on your machine.** Read B3 trade exports, compute average cost, assess DARF 6015, assemble PGD fichas, and simulate Lei nº 15.270/2025 — offline, `Decimal`-exact, and with zero runtime dependencies.
+**Brazilian IRPF on your machine.** Read B3 trade exports, compute average cost, assess DARF 6015, assemble PGD fichas, compare Completa vs Simplificada, price crypto and foreign investments, audit malha fina risks, and simulate Lei nº 15.270/2025 — offline, `Decimal`-exact, and with zero runtime dependencies.
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
@@ -33,11 +33,14 @@ flowchart LR
   engine --> darf["DARF 6015"]
   engine --> pgd["Fichas PGD"]
   engine --> lei["Lei 15.270/2025 report"]
+  engine --> ded["Completa vs Simplificada"]
+  engine --> cx["Crypto and Lei 14.754/2023"]
+  engine --> audit["Malha fina audit and dossier"]
   engine --> ui["Caderno Fiscal UI on 127.0.0.1"]
   engine -.->|"zero network calls"| offline["offline / Zero-PII"]
 ```
 
-Pipeline: `B3 .xlsx / CSV + optional posicao_inicial.json` → standard-library `Decimal` engine + bundled `2026.json` → DARF 6015, Fichas PGD, and Lei nº 15.270/2025 report. `irpf-local ui` serves that same engine on a local page.
+Pipeline: `B3 .xlsx / CSV + optional posicao_inicial.json` → standard-library `Decimal` engine + bundled `2026.json` → DARF 6015, Fichas PGD, Lei nº 15.270/2025, Completa vs Simplificada, crypto, foreign investments, and malha fina audit. `irpf-local ui` serves that same engine on a local page.
 
 ## What it does
 
@@ -47,7 +50,10 @@ Pipeline: `B3 .xlsx / CSV + optional posicao_inicial.json` → standard-library 
 - Builds copy-ready Receita Federal PGD fichas (`irpf-local pgd`) for Bens e Direitos, rendimentos isentos, JCP, and monthly renda variável.
 - Flags Lei nº 15.270/2025 art. 6º-A when dividends from the same payer exceed R$ 50,000.00 in a month.
 - Simulates Lei nº 15.270/2025 arts. 3º-A, 6º-A, 11-A, and 16-A with `Decimal` arithmetic and a `legal_basis` on each output item.
-- Opens **Caderno Fiscal**, a local editorial workbench (`irpf-local ui`) for the 2026 simulator, B3/DARF 6015 assessment, Fichas PGD, and bundled rule citations.
+- Compares declaração **Completa** vs **Simplificada** (`irpf-local deducoes`) with statutory deduction caps and the Lei nº 15.270/2025 annual reduction.
+- Assesses Brazilian-custody crypto (`irpf-local cripto`) and foreign financial investments under Lei nº 14.754/2023 (`irpf-local exterior`), including PGD year-end holdings.
+- Flags malha fina risks (`irpf-local audit`) and writes a printable HTML dossier.
+- Opens **Caderno Fiscal**, a local editorial workbench (`irpf-local ui`) for the 2026 simulator, Completa vs Simplificada, B3/DARF 6015, crypto and foreign investments, Fichas PGD, audit/dossier, and bundled rule citations.
 - Runs unit, plugin, and loopback UI end-to-end tests on Ubuntu, macOS, and Windows.
 - Reports the installed version and offline upgrade instructions with `irpf-local update`.
 
@@ -77,6 +83,10 @@ irpf-local rules check
 irpf-local b3 demo-b3.xlsx
 irpf-local pgd --demo --year 2026
 irpf-local simular-2026 --renda-mensal 6500 --json
+irpf-local deducoes --demo --format json
+irpf-local cripto --demo --format json
+irpf-local exterior --demo --format json
+irpf-local audit --demo --export-html dossie.html
 irpf-local ui --no-open
 irpf-local update
 ```
@@ -176,6 +186,9 @@ Tax rules implemented for calendar year 2026 cite, among others:
 - Lei nº 9.430/1996 art. 68 (DARF amounts below R$ 10.00)
 - Lei nº 8.668/1993 art. 18 (FII gains at 20%)
 - Lei nº 15.270/2025 (monthly/annual reduction, dividend withholding, minimum tax)
+- Lei nº 9.250/1995 arts. 8º, 10 and 11-A (legal deductions, simplified discount, annual reduction)
+- Lei nº 8.981/1995 art. 21 / Lei nº 13.259/2016 and IN RFB nº 1.888/2019 (crypto capital gains)
+- Lei nº 14.754/2023 (foreign financial investments at 15%)
 
 MP 1.303/2025 lost validity; the pre-existing bolsa rules remain the ones encoded here.
 

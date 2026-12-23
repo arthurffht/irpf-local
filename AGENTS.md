@@ -19,6 +19,10 @@ irpf-local b3 caminho/negociacoes.xlsx --json
 irpf-local pgd caminho/negociacoes.xlsx --year 2026 --json
 irpf-local pgd --demo --json
 irpf-local simular-2026 --renda-mensal 6000.00 --dividendos-mensais 0 --json
+irpf-local deducoes --demo --format json
+irpf-local cripto --demo --format json
+irpf-local exterior --demo --format json
+irpf-local audit --demo --export-html dossie.html
 irpf-local ui --no-open
 irpf-local update
 ```

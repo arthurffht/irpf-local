@@ -22,6 +22,10 @@ REQUIRED_RULE_KEYS = (
     "lei_15270",
     "tabela_progressiva_mensal",
     "tabela_progressiva_anual",
+    "desconto_simplificado",
+    "deducoes_legais",
+    "ganho_capital",
+    "lei_14754",
 )
 
 REQUIRED_ASSET_KEYS = ("versao", "classes", "ativos")
@@ -140,10 +144,37 @@ def validate_rules(rules: dict[str, Any]) -> None:
     bens = rules["pgd"].get("bens")
     if not isinstance(bens, dict):
         raise RulesError("pgd.bens must be an object")
-    for classe in ("acao", "unit", "fii", "etf", "fiagro"):
+    for classe in (
+        "acao",
+        "unit",
+        "fii",
+        "etf",
+        "fiagro",
+        "cripto_btc",
+        "cripto_altcoin",
+        "cripto_stablecoin",
+        "cripto_outros",
+        "exterior",
+    ):
         mapping = bens.get(classe)
         if not isinstance(mapping, dict) or not mapping.get("grupo") or not mapping.get("codigo"):
             raise RulesError(f"pgd.bens.{classe} must include grupo and codigo")
+    _require_legal_basis(rules["desconto_simplificado"], "desconto_simplificado")
+    _require_legal_basis(rules["deducoes_legais"], "deducoes_legais")
+    _require_legal_basis(rules["ganho_capital"], "ganho_capital")
+    _require_legal_basis(rules["lei_14754"], "lei_14754")
+    if to_decimal(rules["deducoes_legais"]["dependente_anual"]) != to_decimal("2275.08"):
+        raise RulesError("dependent deduction must be 2275.08")
+    if to_decimal(rules["deducoes_legais"]["educacao_anual_por_pessoa"]) != to_decimal("3561.50"):
+        raise RulesError("education cap must be 3561.50")
+    if to_decimal(rules["deducoes_legais"]["pgbl_limite_renda"]) != to_decimal("0.12"):
+        raise RulesError("PGBL cap must be 0.12")
+    if to_decimal(rules["ganho_capital"]["isencao_cripto_mensal"]) != to_decimal("35000.00"):
+        raise RulesError("crypto monthly exemption must be 35000.00")
+    if to_decimal(rules["lei_14754"]["aliquota"]) != to_decimal("0.15"):
+        raise RulesError("foreign investment rate must be 0.15")
+    if to_decimal(rules["desconto_simplificado"]["anual"]) != to_decimal("17640.00"):
+        raise RulesError("annual simplified discount cap must be 17640.00")
 
 
 def validate_assets(assets: dict[str, Any]) -> None:

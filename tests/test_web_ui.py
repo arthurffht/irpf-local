@@ -84,6 +84,11 @@ class LocalUiServerTests(unittest.TestCase):
         self.assertIn(self.token, html)
         self.assertIn("Caderno Fiscal", html)
         self.assertIn("Fichas PGD", html)
+        self.assertIn("Completa vs. Simplificada", html)
+        self.assertIn("Cripto &amp; Exterior", html)
+        self.assertIn("Auditoria &amp; Dossiê", html)
+        self.assertIn("Imprimir / Salvar PDF", html)
+        self.assertIn("Baixar Dossiê HTML", html)
         self.assertIn("Prejuízo acum.", html)
         self.assertIn("Comuns / Day Trade / FII", html)
         self.assertIn("100% Local · 127.0.0.1 · Zero-PII", html)
@@ -101,7 +106,9 @@ class LocalUiServerTests(unittest.TestCase):
         status, headers, body = self._request("/styles.css")
         self.assertEqual(status, 200)
         self.assertIn("text/css", headers.get("Content-Type", ""))
-        self.assertIn(b"--paper: #F6F3EC", body)
+        self.assertIn(b"--paper: #F7F4EC", body)
+        self.assertIn(b"--paper: #0B1210", body)
+        self.assertIn(b"prefers-reduced-motion", body)
         status, headers, body = self._request("/app.js")
         self.assertEqual(status, 200)
         self.assertIn(b"X-IRPF-Token", body)
@@ -111,7 +118,7 @@ class LocalUiServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         payload = json.loads(body.decode("utf-8"))
         self.assertTrue(payload["ok"])
-        self.assertEqual(payload["versao"], "0.3.0")
+        self.assertEqual(payload["versao"], "0.4.0")
 
     def test_simular_requires_token_and_matches_decimal_engine(self) -> None:
         body = json.dumps(

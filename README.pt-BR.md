@@ -1,6 +1,6 @@
 # irpf-local
 
-**IRPF brasileiro na sua máquina.** Leia exportações da B3, calcule custo médio, apure o DARF 6015, monte as fichas PGD e simule a Lei nº 15.270/2025 — offline, com `Decimal` exato e zero dependências de runtime.
+**IRPF brasileiro na sua máquina.** Leia exportações da B3, calcule custo médio, apure o DARF 6015, monte as fichas PGD, compare Completa vs Simplificada, apure cripto e investimentos no exterior, audite riscos de malha fina e simule a Lei nº 15.270/2025 — offline, com `Decimal` exato e zero dependências de runtime.
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
@@ -33,11 +33,14 @@ flowchart LR
   engine --> darf["DARF 6015"]
   engine --> pgd["Fichas PGD"]
   engine --> lei["Relatório Lei 15.270/2025"]
+  engine --> ded["Completa vs Simplificada"]
+  engine --> cx["Cripto e Lei 14.754/2023"]
+  engine --> audit["Auditoria de malha fina e dossiê"]
   engine --> ui["Caderno Fiscal em 127.0.0.1"]
   engine -.->|"zero chamadas de rede"| offline["offline / Zero-PII"]
 ```
 
-Fluxo: `B3 .xlsx / CSV + posicao_inicial.json opcional` → motor `Decimal` da biblioteca padrão + `2026.json` embutido → DARF 6015, Fichas PGD e relatório da Lei nº 15.270/2025. `irpf-local ui` abre esse mesmo motor numa página local.
+Fluxo: `B3 .xlsx / CSV + posicao_inicial.json opcional` → motor `Decimal` da biblioteca padrão + `2026.json` embutido → DARF 6015, Fichas PGD, Lei nº 15.270/2025, Completa vs Simplificada, cripto, exterior e auditoria de malha fina. `irpf-local ui` abre esse mesmo motor numa página local.
 
 ## O que faz
 
@@ -47,7 +50,10 @@ Fluxo: `B3 .xlsx / CSV + posicao_inicial.json opcional` → motor `Decimal` da b
 - Monta fichas PGD prontas para copiar (`irpf-local pgd`): Bens e Direitos, rendimentos isentos, JCP e renda variável mês a mês.
 - Sinaliza o art. 6º-A da Lei nº 15.270/2025 quando os dividendos do mesmo pagador passam de R$ 50.000,00 no mês.
 - Simula os arts. 3º-A, 6º-A, 11-A e 16-A da Lei nº 15.270/2025 com `Decimal` e `legal_basis` em cada item.
-- Abre o **Caderno Fiscal**, bancada editorial local (`irpf-local ui`) para o simulador 2026, a apuração B3/DARF 6015, as Fichas PGD e as citações das regras empacotadas.
+- Compara a declaração **Completa** com a **Simplificada** (`irpf-local deducoes`), com tetos legais e a redução anual do art. 11-A.
+- Apura criptoativos em custódia no Brasil (`irpf-local cripto`) e investimentos no exterior pela Lei nº 14.754/2023 (`irpf-local exterior`), inclusive posições de 31/12 no PGD.
+- Sinaliza riscos de malha fina (`irpf-local audit`) e gera um dossiê HTML imprimível.
+- Abre o **Caderno Fiscal**, bancada editorial local (`irpf-local ui`) para o simulador 2026, Completa vs Simplificada, B3/DARF 6015, cripto e exterior, Fichas PGD, auditoria/dossiê e as citações das regras empacotadas.
 - Roda testes unitários, de plugin e ponta a ponta da interface local em Ubuntu, macOS e Windows.
 - Mostra a versão instalada e as instruções offline de atualização com `irpf-local update`.
 
@@ -77,6 +83,10 @@ irpf-local rules check
 irpf-local b3 demo-b3.xlsx
 irpf-local pgd --demo --year 2026
 irpf-local simular-2026 --renda-mensal 6500 --json
+irpf-local deducoes --demo --format json
+irpf-local cripto --demo --format json
+irpf-local exterior --demo --format json
+irpf-local audit --demo --export-html dossie.html
 irpf-local ui --no-open
 irpf-local update
 ```

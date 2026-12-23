@@ -1,6 +1,6 @@
 {
   "ano_calendario": 2026,
-  "versao": "0.1.0",
+  "versao": "0.4.0",
   "moeda": "BRL",
   "verificado_em": "2026-12-23",
   "notas": [
@@ -91,7 +91,12 @@
       "bdr": {"grupo": "04", "codigo": "04", "rotulo": "Ativos negociados em bolsa no Brasil (BDRs, opções e outros)"},
       "fii": {"grupo": "07", "codigo": "03", "rotulo": "Fundos de Investimento Imobiliário"},
       "etf": {"grupo": "07", "codigo": "09", "rotulo": "Demais fundos de índice de mercado (ETFs)"},
-      "fiagro": {"grupo": "07", "codigo": "09", "rotulo": "Demais fundos (Fiagro)"}
+      "fiagro": {"grupo": "07", "codigo": "09", "rotulo": "Demais fundos (Fiagro)"},
+      "cripto_btc": {"grupo": "08", "codigo": "01", "rotulo": "Criptoativo Bitcoin (BTC)"},
+      "cripto_altcoin": {"grupo": "08", "codigo": "02", "rotulo": "Criptoativos conhecidos como altcoins"},
+      "cripto_stablecoin": {"grupo": "08", "codigo": "03", "rotulo": "Criptoativos conhecidos como stablecoins"},
+      "cripto_outros": {"grupo": "08", "codigo": "99", "rotulo": "Outros criptoativos"},
+      "exterior": {"grupo": "03", "codigo": "01", "rotulo": "Ações e aplicações financeiras no exterior"}
     },
     "isentos": {
       "codigo_09": "Lucros e dividendos recebidos",
@@ -106,7 +111,9 @@
       "Receita Federal, PGD IRPF: ficha Rendimentos Isentos e Não Tributáveis, códigos 09, 20 e 26.",
       "Receita Federal, PGD IRPF: ficha Rendimentos Sujeitos à Tributação Exclusiva/Definitiva, código 10.",
       "Lei nº 11.033/2004, art. 3º, I: ganhos líquidos isentos no mercado à vista de ações até o limite mensal de alienações.",
-      "Lei nº 11.033/2004, art. 3º, III: rendimentos distribuídos por FII, nas condições legais, são isentos para pessoa física."
+      "Lei nº 11.033/2004, art. 3º, III: rendimentos distribuídos por FII, nas condições legais, são isentos para pessoa física.",
+      "Receita Federal, PGD IRPF: ficha Bens e Direitos, grupo 08 — Criptoativos, códigos 01 (BTC), 02 (altcoins), 03 (stablecoins) e 99 (outros).",
+      "Lei nº 14.754/2023: aplicações financeiras no exterior são declaradas pelo custo de aquisição em reais."
     ]
   },
   "tabela_progressiva_mensal": [
@@ -128,7 +135,49 @@
     "anual": "17640.00",
     "legal_basis": [
       "Lei nº 15.191/2025 e tabelas da Receita Federal para 2026: desconto simplificado mensal de R$ 607,20.",
-      "Lei nº 9.250/1995, art. 10, X, incluído pela Lei nº 15.270/2025: limite anual de R$ 17.640,00 a partir do ano-calendário de 2026."
+      "Lei nº 9.250/1995, art. 10, X, incluído pela Lei nº 15.270/2025: limite anual de R$ 17.640,00 a partir do ano-calendário de 2026.",
+      "Lei nº 9.250/1995, art. 10: o desconto simplificado substitui todas as deduções legais e corresponde a 20% dos rendimentos tributáveis, limitado ao teto anual da tabela vigente."
+    ]
+  },
+  "deducoes_legais": {
+    "dependente_anual": "2275.08",
+    "educacao_anual_por_pessoa": "3561.50",
+    "pgbl_limite_renda": "0.12",
+    "medicas_sem_teto": true,
+    "legal_basis": [
+      "Lei nº 9.250/1995, art. 8º, II, a: despesas médicas e de saúde são dedutíveis sem teto legal, desde que comprovadas.",
+      "Lei nº 9.250/1995, art. 8º, II, b: despesas com instrução do contribuinte e de seus dependentes, até o limite anual individual.",
+      "Lei nº 9.250/1995, art. 8º, II, c: dedução anual por dependente de R$ 2.275,08.",
+      "Lei nº 9.250/1995, art. 8º, II, d: contribuições para a Previdência Social da União, dos Estados, do Distrito Federal e dos Municípios.",
+      "Lei nº 9.250/1995, art. 8º, II, e, e Lei nº 9.532/1997, art. 11: contribuições a entidades de previdência privada (PGBL) até 12% do total dos rendimentos tributáveis.",
+      "Lei nº 9.250/1995, art. 8º, II, f: pensão alimentícia paga em face das normas do Direito de Família, quando em cumprimento de decisão judicial, acordo homologado judicialmente ou escritura pública.",
+      "Lei nº 8.134/1990, art. 6º: livro-caixa do profissional autônomo, limitado à receita da atividade."
+    ]
+  },
+  "ganho_capital": {
+    "isencao_cripto_mensal": "35000.00",
+    "faixas": [
+      {"ate": "5000000.00", "aliquota": "0.15"},
+      {"ate": "10000000.00", "aliquota": "0.175"},
+      {"ate": "30000000.00", "aliquota": "0.20"},
+      {"ate": null, "aliquota": "0.225"}
+    ],
+    "darf": "4600",
+    "legal_basis": [
+      "Lei nº 8.981/1995, art. 21, e Lei nº 13.259/2016: ganho de capital da pessoa física às alíquotas progressivas de 15%, 17,5%, 20% e 22,5%.",
+      "IN RFB nº 1.888/2019: operações com criptoativos devem ser informadas; o ganho na alienação observa as regras de ganho de capital.",
+      "Perguntas e Respostas IRPF da Receita Federal: alienações de criptoativos de pequeno valor, até R$ 35.000,00 no mês, são isentas; o limite é um cliff mensal sobre o total alienado.",
+      "Receita Federal: o imposto sobre ganho de capital da pessoa física é recolhido no código 4600."
+    ]
+  },
+  "lei_14754": {
+    "lei": "Lei nº 14.754, de 12 de dezembro de 2023",
+    "aliquota": "0.15",
+    "legal_basis": [
+      "Lei nº 14.754/2023, art. 2º: os rendimentos de aplicações financeiras no exterior da pessoa física residente ficam sujeitos à alíquota de 15% na declaração de ajuste anual.",
+      "Lei nº 14.754/2023, art. 3º: o custo de aquisição e os rendimentos são apurados em reais pela cotação de fechamento da moeda divulgada pelo Banco Central (PTAX) na data do fato.",
+      "Lei nº 14.754/2023, art. 4º: o imposto pago no exterior sobre os mesmos rendimentos pode ser compensado até o limite do imposto brasileiro devido.",
+      "Lei nº 14.754/2023, art. 9º: a perda em aplicações financeiras no exterior pode compensar ganhos e rendimentos da mesma natureza no ano-calendário; o saldo remanescente é transportado para anos seguintes."
     ]
   },
   "lei_15270": {

@@ -4,4 +4,4 @@ from irpf_local.decimal_utils import to_decimal
 
 __all__ = ["__version__", "to_decimal"]
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
