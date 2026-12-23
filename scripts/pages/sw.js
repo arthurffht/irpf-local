@@ -2,7 +2,7 @@ const prefix = "irpf-local-" + self.registration.scope + "-";
 const version = prefix + "__REVISION__";
 const shell = [
   "index.html", "boot.js", "i18n.js", "app.js", "styles.css", "pages.css",
-  "manifest.webmanifest", "icon.svg", "pyodide-bridge.js",
+  "manifest.webmanifest", "icon.svg", "pyodide-bridge.js", "./pyodide-worker.js",
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(shell)));
@@ -19,7 +19,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || !url.href.startsWith(self.registration.scope)) return;
   const path = url.pathname.slice(new URL(self.registration.scope).pathname.length) || "index.html";
-  if (!shell.includes(path) && !runtime.includes(path)) return;
+  if (!shell.includes(path) && !shell.includes("./" + path) && !runtime.includes(path)) return;
 
   const entry = caches.open(version).then(async cache => ({ cache, hit: await cache.match(path) }));
   const refresh = entry.then(async ({ cache, hit }) => {

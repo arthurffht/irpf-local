@@ -87,6 +87,10 @@
         <button type="button" class="icon-button menu-button" id="menu-button" aria-controls="sidebar" aria-expanded="false" data-i18n-aria-label="nav.open" aria-label="Abrir menu">
           <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
         </button>
+        <div class="segmented modes" role="group" data-i18n-aria-label="guide.mode">
+          <button id="guided" data-i18n="guide.guided">Guiado</button>
+          <button id="complete" data-i18n="guide.complete">Completo</button>
+        </div>
         <p class="crumbs"><span id="crumb-group" data-i18n="nav.group.plan">Planejar</span><strong id="crumb-title" data-i18n="nav.simulador">Simulador 2026</strong></p>
         <div class="segmented" role="group" data-i18n-aria-label="lang.label" aria-label="Idioma">
           <button type="button" data-lang="pt-BR" lang="pt-BR" aria-pressed="true" data-i18n-title="lang.pt" title="Português do Brasil">PT-BR</button>
@@ -100,6 +104,76 @@
 
       <main id="main" tabindex="-1">
         <noscript><p class="notice" data-i18n="app.noscript">O Caderno Fiscal precisa de JavaScript local para funcionar.</p><p class="notice" lang="en">Caderno Fiscal needs local JavaScript to run.</p></noscript>
+
+        <section id="guide" aria-labelledby="guide-title">
+          <p class="guide-kicker" data-i18n="guide.title">Modo Guiado (Passo a Passo)</p>
+          <ol><li aria-current="step"><b>1</b><span data-i18n="guide.income">Seus rendimentos</span></li><li><b>2</b><span data-i18n="guide.deductions">Seus descontos</span></li><li><b>3</b><span data-i18n="guide.result">Seu resultado</span></li></ol>
+          <h1 id="guide-title" tabindex="-1" data-i18n="guide.income">Seus rendimentos</h1>
+          <form class="panel form" autocomplete="off" novalidate>
+            <p data-i18n="guide.hint">No informe de rendimentos, procure o total de rendimentos tributáveis e o imposto retido na fonte. Sem o informe? Use o salário mensal para estimar 12 meses.</p>
+              <div class="field">
+                <label for="guide-month" data-i18n="guide.month">Salário mensal bruto</label>
+                <div class="money"><span>R$</span><input id="guide-month" inputmode="decimal" placeholder="5.800,00" aria-describedby="guide-month-error"></div>
+                <p class="field-error" id="guide-month-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="guide-year" data-i18n="guide.year">Renda tributável anual</label>
+                <div class="money"><span>R$</span><input id="guide-year" inputmode="decimal" placeholder="69.600,00" aria-describedby="guide-year-error"></div>
+                <p class="field-error" id="guide-year-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="guide-tax" data-i18n="guide.tax">Imposto já retido no ano (IRRF)</label>
+                <div class="money"><span>R$</span><input id="guide-tax" inputmode="decimal" placeholder="3.200,00" aria-describedby="guide-tax-error"></div>
+                <p class="field-error" id="guide-tax-error" hidden></p>
+              </div>
+            <div class="guide-actions">
+              <button class="button" type="button" id="sample"><svg class="icon" aria-hidden="true"><use href="#i-demo"/></svg><span data-i18n="guide.sample">Preencher exemplo</span></button>
+              <button class="button primary" data-i18n="guide.next">Continuar</button>
+            </div>
+          </form>
+          <form class="panel form" autocomplete="off" novalidate hidden>
+            <p data-i18n="guide.optional">Use os totais do ano. Deixe em branco o que não se aplica.</p>
+            <fieldset>
+              <div class="field">
+                <label for="guide-inss" data-i18n="guide.inss">Contribuições ao INSS</label>
+                <div class="money"><span>R$</span><input id="guide-inss" inputmode="decimal" placeholder="6.000,00" aria-describedby="guide-inss-error"></div>
+                <p class="field-error" id="guide-inss-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="guide-people" data-i18n="guide.people">Número de dependentes</label>
+                <input class="count" id="guide-people" type="number" min="0" max="99" placeholder="0" aria-describedby="guide-people-error">
+                <p class="field-error" id="guide-people-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="guide-health" data-i18n="guide.health">Gastos com saúde</label>
+                <div class="money"><span>R$</span><input id="guide-health" inputmode="decimal" placeholder="1.200,00" aria-describedby="guide-health-error"></div>
+                <p class="field-error" id="guide-health-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="guide-school" data-i18n="guide.school">Sua educação</label>
+                <div class="money"><span>R$</span><input id="guide-school" inputmode="decimal" placeholder="2.000,00" aria-describedby="guide-school-error"></div>
+                <p class="field-error" id="guide-school-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="guide-pension" data-i18n="guide.pension">Previdência privada (PGBL)</label>
+                <div class="money"><span>R$</span><input id="guide-pension" inputmode="decimal" placeholder="800,00" aria-describedby="guide-pension-error"></div>
+                <p class="field-error" id="guide-pension-error" hidden></p>
+              </div>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="button" data-i18n="guide.back">Voltar</button>
+              <button type="button" class="link-button" id="skip" data-i18n="guide.skip">Não tenho descontos / Pular</button>
+              <button class="button primary" data-i18n="guide.calculate">Ver resultado</button>
+            </div>
+          </form>
+          <div id="guide-result" hidden>
+            <div class="results" data-slot="guide" aria-live="polite"></div>
+            <div class="guide-actions">
+              <button class="button" data-i18n="guide.back">Voltar</button>
+              <a class="button primary" href="#pgd" data-i18n="guide.open">Abrir fichas PGD</a>
+            </div>
+          </div>
+        </section>
 
         <section id="workspace-simulador" class="workspace" aria-labelledby="titulo-simulador">
           <div class="page-head">

@@ -51,6 +51,25 @@ class PagesTests(unittest.TestCase):
         self.assertNotRegex(worker, r"""cache\s*:\s*["']reload""")
         install = worker.split('addEventListener("activate"')[0]
         self.assertIn("cache.addAll(shell)", install)
+        self.assertIn('"./pyodide-worker.js"', install)
+        html = (app / "index.html").read_text(encoding="utf-8")
+        self.assertIn("worker-src 'self'", html)
+        self.assertIn('id="engine-status" role="status"', html)
+        self.assertNotIn('<dialog', html)
+        self.assertLess(html.index('src="./pyodide-bridge.js"'), html.index('src="./app.js"'))
+        bridge = (app / "pyodide-bridge.js").read_text(encoding="utf-8")
+        self.assertIn('new Worker("./pyodide-worker.js")', bridge)
+        for blocked in ("showModal", "loadPyodide", "runPython", "visibility: hidden"):
+            self.assertNotIn(blocked, bridge)
+        for term in ("pending.set", "pending.values()", "pending.delete", "retry.onclick", "request.arrayBuffer()"):
+            self.assertIn(term, bridge)
+        engine = (app / "pyodide-worker.js").read_text(encoding="utf-8")
+        for term in ("loadPyodide", "browser_request", "check_rules()", "dispatch(method", "failed: true"):
+            self.assertIn(term, engine)
+        self.assertLess(engine.index("check_rules()"), engine.index("ready: true"))
+        for name in ("styles.css", "pages.css"):
+            self.assertNotRegex((app / name).read_text(encoding="utf-8"),
+                                r"body\s*\{[^}]*visibility:\s*hidden")
         for path in ("pyodide.asm.wasm", "python_stdlib.zip", "irpf_local.zip", "pyodide.asm.js"):
             self.assertNotIn(path, install)
             self.assertIn(path, worker)
@@ -72,6 +91,28 @@ class PagesTests(unittest.TestCase):
         self.assertEqual(len(tokens), 28)
         for token in tokens:
             self.assertIn(token, css)
+
+    def test_guided_view(self):
+        web = ROOT / "src/irpf_local/web"
+        page = (web / "index.html").read_text(encoding="utf-8")
+        script = (web / "app.js").read_text(encoding="utf-8")
+        boot = (web / "boot.js").read_text(encoding="utf-8")
+        words = (web / "i18n.js").read_text(encoding="utf-8")
+        for mode in ("guided", "complete"):
+            self.assertIn(f'id="{mode}"', page)
+            self.assertIn(f'$("{mode}").setAttribute("aria-pressed"', script)
+        self.assertIn('read("irpf-local-mode")', boot)
+        self.assertIn('remember("irpf-local-mode"', script)
+        self.assertIn('!modules.includes(name)', script)
+        guide = page.split('<section id="guide"', 1)[1].split("</section>", 1)[0]
+        for key in ("income", "deductions", "result", "sample", "skip", "open"):
+            self.assertIn(f'data-i18n="guide.{key}"', guide)
+        for key in set(re.findall(r'"((?:guide|engine)\.\w+)"', page + script)):
+            self.assertEqual(words.count(f'"{key}":'), 2, key)
+        self.assertIn('href="#pgd"', guide)
+        self.assertIn('load("guide", () => postJson("/api/deducoes", body))', script)
+        self.assertIn('legalNotes(result.legal_basis, "guide-legal")', script)
+        self.assertNotIn("pyodide", page.lower())
 
     def test_bundle(self):
         # Keep unit tests offline. The deployment build verifies the real runtime.
@@ -135,6 +176,28 @@ for name in ('2026.json', 'ativos_b3.json'):
         self.assertEqual(dispatch_api_request("POST", "/api/missing")[0], 404)
         self.assertEqual(dispatch_api_request("POST", "/api/simular-2026", b'{"renda_mensal":1.1}')[0], 400)
         socket.assert_not_called()
+
+    def test_guided_balances(self):
+        cases = (
+            ("0.00", "0.00", "imposto_devido", "0.00"),
+            ("69600.00", "3200.00", "imposto_a_restituir", "555.56"),
+            ("69600.00", "0.00", "imposto_a_pagar", "2644.44"),
+        )
+        for income, withheld, field, amount in cases:
+            with self.subTest(field=field):
+                body = {
+                    "renda_tributavel_anual": income, "irrf_retido": withheld,
+                    "inss": "0.00", "dependentes": "0", "despesas_medicas": "0.00",
+                    "pgbl": "0.00", "despesas_educacao": [{"pessoa": "titular", "valor": "0.00"}],
+                }
+                status, _, data = dispatch_api_request(
+                    "POST", "/api/deducoes?lang=pt-BR", json.dumps(body).encode()
+                )
+                self.assertEqual(status, 200)
+                self.assertTrue(data["legal_basis"])
+                best = data["recomendacao"]["modelo"]
+                model = data["completa" if best == "completa" else "simplificada"]
+                self.assertEqual(model[field], amount)
 
     def test_workbook(self):
         with tempfile.TemporaryDirectory() as tmp:
