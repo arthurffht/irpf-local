@@ -6,8 +6,11 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
-from irpf_local.b3_xlsx import merge_trade_files
+from datetime import date
+
+from irpf_local.b3_xlsx import merge_b3_files
 from irpf_local.decimal_utils import ZERO, decimal_to_str, quantize_money, to_decimal
+from irpf_local.ledger import B3Ledger, CorporateAction
 from irpf_local.normalize import TradeEvent
 from irpf_local.portfolio import MonthBucket, Position, build_monthly_results, load_posicao_inicial
 from irpf_local.rules_loader import load_assets, load_rules
@@ -19,6 +22,8 @@ class DarfMonth:
     vendas_acoes_swing: Decimal
     isencao_acoes: bool
     ganho_acoes_tributavel: Decimal
+    ganho_acoes_isento: Decimal
+    resultado_acoes_swing: Decimal
     resultado_operacoes_comuns: Decimal
     resultado_day_trade: Decimal
     resultado_fii_fiagro: Decimal
@@ -40,6 +45,9 @@ class DarfMonth:
     darf_a_pagar: Decimal
     darf_acumulado_proximo: Decimal
     codigo: str
+    prejuizo_acumulado_comuns: Decimal = ZERO
+    prejuizo_acumulado_day_trade: Decimal = ZERO
+    prejuizo_acumulado_fii: Decimal = ZERO
     legal_basis: list[str] = field(default_factory=list)
 
 
@@ -51,6 +59,9 @@ class DarfReport:
     irrf_saldo: Decimal
     darf_acumulado: Decimal
     eventos: int
+    acoes_corporativas: int = 0
+    proventos: int = 0
+    ledger: B3Ledger | None = None
 
 
 def _positive(value: Decimal) -> Decimal:
@@ -92,8 +103,10 @@ def assess_months(
             # Exempt stock gains leave the common-operation result; losses stay compensable.
             resultado_comuns = resultado_comuns - ganho_acoes
             ganho_acoes_tributavel = ZERO
+            ganho_acoes_isento = ganho_acoes
         else:
             ganho_acoes_tributavel = ganho_acoes if ganho_acoes > 0 else ZERO
+            ganho_acoes_isento = ZERO
 
         def compensate(bucket: str, resultado: Decimal) -> tuple[Decimal, Decimal]:
             if resultado < 0:
@@ -135,6 +148,8 @@ def assess_months(
                 vendas_acoes_swing=month.vendas_acoes_swing,
                 isencao_acoes=isento,
                 ganho_acoes_tributavel=quantize_money(ganho_acoes_tributavel),
+                ganho_acoes_isento=quantize_money(ganho_acoes_isento),
+                resultado_acoes_swing=month.resultado_acoes_swing,
                 resultado_operacoes_comuns=month.resultado_operacoes_comuns,
                 resultado_day_trade=month.resultado_day_trade,
                 resultado_fii_fiagro=month.resultado_fii_fiagro,
@@ -156,6 +171,9 @@ def assess_months(
                 darf_a_pagar=quantize_money(darf_pagar),
                 darf_acumulado_proximo=quantize_money(darf_acumulado),
                 codigo=codigo,
+                prejuizo_acumulado_comuns=quantize_money(prejuizo["operacoes_comuns"]),
+                prejuizo_acumulado_day_trade=quantize_money(prejuizo["day_trade"]),
+                prejuizo_acumulado_fii=quantize_money(prejuizo["fii_fiagro"]),
                 legal_basis=list(rules["darf"]["legal_basis"])
                 + list(rules["isencao_acoes_vista"]["legal_basis"]),
             )
@@ -168,13 +186,24 @@ def run_b3(
     paths: list[Path],
     *,
     posicao_inicial: Path | None = None,
+    until: date | None = None,
+    ledger: B3Ledger | None = None,
 ) -> DarfReport:
     rules = load_rules()
     assets = load_assets()
-    events: list[TradeEvent] = merge_trade_files(paths)
+    loaded = ledger if ledger is not None else merge_b3_files(paths)
+    if until is not None:
+        loaded = loaded.filter_until(until)
+    events: list[TradeEvent] = loaded.trades
+    actions: list[CorporateAction] = loaded.acoes_corporativas
     opening = load_posicao_inicial(posicao_inicial)
     months, positions = build_monthly_results(
-        events, posicao_inicial=opening, rules=rules, assets=assets
+        events,
+        posicao_inicial=opening,
+        rules=rules,
+        assets=assets,
+        acoes_corporativas=actions,
+        until=until,
     )
     assessed, prejuizo, irrf_saldo, darf_acumulado = assess_months(months, rules=rules)
     return DarfReport(
@@ -184,6 +213,9 @@ def run_b3(
         irrf_saldo=irrf_saldo,
         darf_acumulado=darf_acumulado,
         eventos=len(events),
+        acoes_corporativas=len(actions),
+        proventos=len(loaded.proventos),
+        ledger=loaded,
     )
 
 
@@ -209,6 +241,8 @@ def report_to_dict(report: DarfReport) -> dict:
                 "vendas_acoes_swing": decimal_to_str(month.vendas_acoes_swing),
                 "isencao_acoes": month.isencao_acoes,
                 "ganho_acoes_tributavel": decimal_to_str(month.ganho_acoes_tributavel),
+                "ganho_acoes_isento": decimal_to_str(month.ganho_acoes_isento),
+                "resultado_acoes_swing": decimal_to_str(month.resultado_acoes_swing),
                 "resultado_operacoes_comuns": decimal_to_str(month.resultado_operacoes_comuns),
                 "resultado_day_trade": decimal_to_str(month.resultado_day_trade),
                 "resultado_fii_fiagro": decimal_to_str(month.resultado_fii_fiagro),
@@ -220,11 +254,18 @@ def report_to_dict(report: DarfReport) -> dict:
                 "imposto_apos_irrf": decimal_to_str(month.imposto_apos_irrf),
                 "darf_a_pagar": decimal_to_str(month.darf_a_pagar),
                 "darf_acumulado_proximo": decimal_to_str(month.darf_acumulado_proximo),
+                "prejuizo_acumulado_comuns": decimal_to_str(month.prejuizo_acumulado_comuns),
+                "prejuizo_acumulado_day_trade": decimal_to_str(month.prejuizo_acumulado_day_trade),
+                "prejuizo_acumulado_fii": decimal_to_str(month.prejuizo_acumulado_fii),
+                "irrf_swing": decimal_to_str(month.irrf_swing),
+                "irrf_day_trade": decimal_to_str(month.irrf_day_trade),
                 "legal_basis": month.legal_basis,
             }
         )
     return {
         "eventos": report.eventos,
+        "acoes_corporativas": report.acoes_corporativas,
+        "proventos": report.proventos,
         "meses": meses,
         "posicoes": pos_dict(report.posicoes),
         "prejuizo_acumulado": {

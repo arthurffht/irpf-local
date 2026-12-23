@@ -21,7 +21,7 @@
       <div>
         <p class="eyebrow">Caderno Fiscal</p>
         <h1>IRPF na sua mesa</h1>
-        <p class="lede">Simulação da Lei 15.270/2025, apuração B3 e DARF 6015 — tudo neste computador.</p>
+        <p class="lede">Simulação da Lei 15.270/2025, apuração B3, DARF 6015 e fichas PGD — tudo neste computador.</p>
       </div>
     </div>
     <div class="mast-tools">
@@ -42,8 +42,12 @@
       <span class="tab-kicker">II</span>
       Apuração B3 &amp; DARF 6015
     </button>
-    <button type="button" class="tab" data-workspace="regras" aria-selected="false">
+    <button type="button" class="tab" data-workspace="pgd" aria-selected="false">
       <span class="tab-kicker">III</span>
+      Fichas PGD
+    </button>
+    <button type="button" class="tab" data-workspace="regras" aria-selected="false">
+      <span class="tab-kicker">IV</span>
       Regras Fiscais &amp; Atualização
     </button>
   </nav>
@@ -158,6 +162,87 @@
                 <th>DARF 6015</th>
                 <th>Acumulado</th>
                 <th>Situação</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="workspace-pgd" class="workspace" hidden aria-labelledby="titulo-pgd">
+      <div class="section-head">
+        <h2 id="titulo-pgd">Fichas PGD</h2>
+        <p>Bens e Direitos em 31/12, rendimentos isentos, JCP exclusivo e renda variável mês a mês.</p>
+      </div>
+      <div class="b3-toolbar">
+        <label class="dropzone" id="pgd-dropzone">
+          <input type="file" id="pgd-file-input" accept=".xlsx,.csv" multiple>
+          <strong>Solte aqui a exportação da B3</strong>
+          <span>Negociações, eventos corporativos e proventos · o arquivo não sai deste computador</span>
+        </label>
+        <button type="button" class="btn-brass" id="btn-pgd-demo">Montar fichas da carteira demonstrativa</button>
+      </div>
+      <div id="pgd-status" class="status-line">Nenhuma ficha montada.</div>
+      <div class="export-row pgd-export" id="pgd-export" hidden>
+        <button type="button" class="btn-ghost" id="btn-pgd-json">Exportar JSON</button>
+        <button type="button" class="btn-ghost" id="btn-pgd-csv">Exportar CSV</button>
+        <button type="button" class="btn-ghost" id="btn-pgd-txt">Exportar TXT</button>
+      </div>
+      <div id="pgd-alertas" class="citation-panel" hidden></div>
+      <div class="ledger-card table-card" id="pgd-bens-card" hidden>
+        <div class="table-head"><h3>Bens e Direitos · 31/12</h3></div>
+        <div class="table-scroll">
+          <table class="ledger-table" id="pgd-bens-table">
+            <thead>
+              <tr>
+                <th>Grupo/Código</th>
+                <th>Ticker</th>
+                <th>Quantidade</th>
+                <th>Custo médio</th>
+                <th>Situação 31/12</th>
+                <th>Discriminação</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ledger-card table-card" id="pgd-isentos-card" hidden>
+        <div class="table-head"><h3>Rendimentos Isentos e Não Tributáveis</h3></div>
+        <div class="table-scroll">
+          <table class="ledger-table" id="pgd-isentos-table">
+            <thead>
+              <tr><th>Código</th><th>Descrição</th><th>Valor</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ledger-card table-card" id="pgd-exclusiva-card" hidden>
+        <div class="table-head"><h3>Tributação Exclusiva/Definitiva</h3></div>
+        <div class="table-scroll">
+          <table class="ledger-table" id="pgd-exclusiva-table">
+            <thead>
+              <tr><th>Código</th><th>Descrição</th><th>Bruto</th><th>Líquido</th><th>IRRF</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ledger-card table-card" id="pgd-rv-card" hidden>
+        <div class="table-head"><h3>Renda Variável · mês a mês</h3></div>
+        <div class="table-scroll">
+          <table class="ledger-table" id="pgd-rv-table">
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th>Comuns</th>
+                <th>Day Trade</th>
+                <th>FII/Fiagro</th>
+                <th>Prejuízo acum.</th>
+                <th>IRRF dedo-duro</th>
+                <th>DARF 6015</th>
               </tr>
             </thead>
             <tbody></tbody>

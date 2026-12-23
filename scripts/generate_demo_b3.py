@@ -150,12 +150,23 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="After writing the workbook, run irpf-local b3 on it",
     )
+    parser.add_argument(
+        "--completo",
+        action="store_true",
+        help="Write the full Zero-PII demo with corporate actions and proventos",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    output = write_xlsx(args.output, DEMO_ROWS)
+    if args.completo:
+        _ensure_src_on_path()
+        from irpf_local.demo_portfolio import write_demo_xlsx
+
+        output = write_demo_xlsx(args.output)
+    else:
+        output = write_xlsx(args.output, DEMO_ROWS)
     print(f"wrote synthetic B3 workbook: {output}")
     print("no personal data: fictional tickers, institution, dates, and amounts")
     if args.run:

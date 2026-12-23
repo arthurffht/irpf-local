@@ -77,6 +77,38 @@
       "Despesas de compra somam-se ao custo; despesas de venda reduzem o valor de alienação."
     ]
   },
+  "jcp": {
+    "irrf_aliquota": "0.15",
+    "legal_basis": [
+      "Lei nº 9.249/1995, art. 9º, § 2º: os juros sobre o capital próprio ficam sujeitos à incidência do imposto de renda na fonte à alíquota de 15%.",
+      "Lei nº 9.249/1995, art. 9º, § 3º: o imposto retido considera-se tributação exclusiva na declaração da pessoa física."
+    ]
+  },
+  "pgd": {
+    "bens": {
+      "acao": {"grupo": "03", "codigo": "01", "rotulo": "Ações (inclusive as provenientes de linha telefônica)"},
+      "unit": {"grupo": "03", "codigo": "01", "rotulo": "Ações (inclusive as provenientes de linha telefônica)"},
+      "bdr": {"grupo": "04", "codigo": "04", "rotulo": "Ativos negociados em bolsa no Brasil (BDRs, opções e outros)"},
+      "fii": {"grupo": "07", "codigo": "03", "rotulo": "Fundos de Investimento Imobiliário"},
+      "etf": {"grupo": "07", "codigo": "09", "rotulo": "Demais fundos de índice de mercado (ETFs)"},
+      "fiagro": {"grupo": "07", "codigo": "09", "rotulo": "Demais fundos (Fiagro)"}
+    },
+    "isentos": {
+      "codigo_09": "Lucros e dividendos recebidos",
+      "codigo_20": "Ganhos líquidos em operações no mercado à vista de ações com vendas mensais até R$ 20.000,00",
+      "codigo_26": "Outros rendimentos isentos e não tributáveis (inclui rendimentos de FII/Fiagro isentos)"
+    },
+    "exclusiva": {
+      "codigo_10": "Juros sobre capital próprio"
+    },
+    "legal_basis": [
+      "Receita Federal, Programa Gerador da Declaração (PGD) IRPF: ficha Bens e Direitos, grupos 03, 04 e 07.",
+      "Receita Federal, PGD IRPF: ficha Rendimentos Isentos e Não Tributáveis, códigos 09, 20 e 26.",
+      "Receita Federal, PGD IRPF: ficha Rendimentos Sujeitos à Tributação Exclusiva/Definitiva, código 10.",
+      "Lei nº 11.033/2004, art. 3º, I: ganhos líquidos isentos no mercado à vista de ações até o limite mensal de alienações.",
+      "Lei nº 11.033/2004, art. 3º, III: rendimentos distribuídos por FII, nas condições legais, são isentos para pessoa física."
+    ]
+  },
   "tabela_progressiva_mensal": [
     {"ate": "2428.80", "aliquota": "0.00", "deducao": "0.00"},
     {"ate": "2826.65", "aliquota": "0.075", "deducao": "182.16"},

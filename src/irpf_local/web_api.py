@@ -10,6 +10,8 @@ from typing import Any
 from irpf_local.darf import report_to_dict, run_b3
 from irpf_local.decimal_utils import ZERO, decimal_to_str, parse_decimal_text, quantize_money, to_decimal
 from irpf_local.lei_15270 import simular_2026
+from irpf_local.pgd import build_pgd_report
+from irpf_local.proventos import assess_proventos
 from irpf_local.rules_loader import RulesError, check_rules, load_rules
 
 
@@ -143,6 +145,10 @@ def assess_paths(paths: list[Path]) -> dict[str, Any]:
     except (RulesError, ValueError, OSError) as exc:
         raise ApiError(str(exc)) from exc
     payload = report_to_dict(report)
+    if report.ledger is not None:
+        payload["proventos_resumo"] = assess_proventos(report.ledger.proventos)
+    else:
+        payload["proventos_resumo"] = {"totais": {}, "alertas_art_6a": []}
     darf_total = ZERO
     irrf_total = ZERO
     meses_isentos = 0
@@ -169,6 +175,17 @@ def assess_paths(paths: list[Path]) -> dict[str, Any]:
         "Estimativa independente. Não substitui profissional habilitado "
         "nos termos do Decreto-Lei nº 9.295/1946."
     )
+    return payload
+
+
+def pgd_paths(paths: list[Path], *, year: int = 2026) -> dict[str, Any]:
+    if not paths:
+        raise ApiError("nenhum arquivo enviado")
+    try:
+        payload = build_pgd_report(paths, year=year)
+    except (RulesError, ValueError, OSError) as exc:
+        raise ApiError(str(exc)) from exc
+    payload["origem"] = "sintetico" if any(path.name.startswith("demo-") for path in paths) else "upload"
     return payload
 
 

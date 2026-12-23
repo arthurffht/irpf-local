@@ -4,6 +4,7 @@
   const THEME_KEY = "irpf-local-theme";
   let lastSim = null;
   let lastB3 = null;
+  let lastPgd = null;
   let debounceTimer = 0;
 
   function applyTheme(theme) {
@@ -338,6 +339,155 @@
       ].join(","));
     });
     download("darf-6015.csv", lines.join("\n"), "text/csv");
+  });
+
+  function copyButton(value) {
+    return `<button type="button" class="btn-copy" data-copy="${escapeHtml(value)}">Copiar</button>`;
+  }
+
+  function copyCell(value, rendered) {
+    return `<div class="copy-cell"><span>${rendered}</span>${copyButton(value)}</div>`;
+  }
+
+  function renderPgd(result) {
+    lastPgd = result;
+    const status = document.getElementById("pgd-status");
+    status.textContent = result.aviso || `Fichas PGD ${result.ano_calendario} montadas neste computador.`;
+    document.getElementById("pgd-export").hidden = false;
+    const alertas = (result.proventos && result.proventos.alertas_art_6a) || [];
+    const alertBox = document.getElementById("pgd-alertas");
+    if (alertas.length) {
+      alertBox.hidden = false;
+      alertBox.innerHTML = alertas.map((item) => (
+        `<p>Lei nº 15.270/2025, art. 6º-A: ${escapeHtml(item.pagador)} pagou ${moneyBR(item.dividendos)} em ${escapeHtml(item.ano_mes)}. IRRF estimado de 10%: ${moneyBR(item.irrf_art_6a)}.</p>`
+      )).join("");
+    } else {
+      alertBox.hidden = true;
+      alertBox.innerHTML = "";
+    }
+
+    const bensCard = document.getElementById("pgd-bens-card");
+    bensCard.hidden = false;
+    document.querySelector("#pgd-bens-table tbody").innerHTML = (result.bens_e_direitos || []).map((item) => (
+      `<tr>
+        <td>${copyCell(item.grupo_codigo, escapeHtml(item.grupo_codigo))}</td>
+        <td class="mono">${copyCell(item.ticker, escapeHtml(item.ticker))}</td>
+        <td class="mono">${copyCell(item.quantidade, escapeHtml(item.quantidade))}</td>
+        <td class="mono">${copyCell(item.custo_medio, moneyBR(item.custo_medio))}</td>
+        <td class="mono">${copyCell(item.situacao_31_12, moneyBR(item.situacao_31_12))}</td>
+        <td class="discriminacao">${copyCell(item.discriminacao, escapeHtml(item.discriminacao))}</td>
+      </tr>`
+    )).join("") || `<tr><td colspan="6">Nenhum bem em 31/12.</td></tr>`;
+
+    document.getElementById("pgd-isentos-card").hidden = false;
+    document.querySelector("#pgd-isentos-table tbody").innerHTML = (result.rendimentos_isentos || []).map((item) => (
+      `<tr>
+        <td class="mono">${copyCell(item.codigo, escapeHtml(item.codigo))}</td>
+        <td>${escapeHtml(item.descricao)}</td>
+        <td class="mono">${copyCell(item.valor, moneyBR(item.valor))}</td>
+      </tr>`
+    )).join("");
+
+    document.getElementById("pgd-exclusiva-card").hidden = false;
+    document.querySelector("#pgd-exclusiva-table tbody").innerHTML = (result.rendimentos_exclusivos || []).map((item) => (
+      `<tr>
+        <td class="mono">${copyCell(item.codigo, escapeHtml(item.codigo))}</td>
+        <td>${escapeHtml(item.descricao)}</td>
+        <td class="mono">${copyCell(item.valor_bruto, moneyBR(item.valor_bruto))}</td>
+        <td class="mono">${copyCell(item.valor_liquido, moneyBR(item.valor_liquido))}</td>
+        <td class="mono">${copyCell(item.irrf, moneyBR(item.irrf))}</td>
+      </tr>`
+    )).join("");
+
+    document.getElementById("pgd-rv-card").hidden = false;
+    document.querySelector("#pgd-rv-table tbody").innerHTML = (result.renda_variavel || []).map((month) => {
+      const prejuizo = `${moneyBR(month.operacoes_comuns.prejuizo_acumulado)} / ${moneyBR(month.day_trade.prejuizo_acumulado)} / ${moneyBR(month.fii_fiagro.prejuizo_acumulado)}`;
+      return `<tr>
+        <td class="mono nowrap">${escapeHtml(month.ano_mes)}</td>
+        <td class="mono">${copyCell(month.operacoes_comuns.resultado, moneyBR(month.operacoes_comuns.resultado))}</td>
+        <td class="mono">${copyCell(month.day_trade.resultado, moneyBR(month.day_trade.resultado))}</td>
+        <td class="mono">${copyCell(month.fii_fiagro.resultado, moneyBR(month.fii_fiagro.resultado))}</td>
+        <td class="mono">${copyCell(prejuizo, escapeHtml(prejuizo))}</td>
+        <td class="mono">${copyCell(month.irrf_dedo_duro, moneyBR(month.irrf_dedo_duro))}</td>
+        <td class="mono">${copyCell(month.darf_6015, moneyBR(month.darf_6015))}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="7">Nenhuma operação no ano.</td></tr>`;
+  }
+
+  async function loadPgdDemo() {
+    const status = document.getElementById("pgd-status");
+    status.textContent = "Montando as fichas da carteira demonstrativa Zero-PII…";
+    try {
+      const result = await api("/api/pgd-demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ year: 2026 }),
+      });
+      renderPgd(result);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  async function uploadPgdFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const status = document.getElementById("pgd-status");
+    status.textContent = "Lendo os arquivos neste computador…";
+    const data = new FormData();
+    files.forEach((file) => data.append("file", file, file.name));
+    try {
+      const result = await api("/api/pgd-upload", {
+        method: "POST",
+        headers: { "X-IRPF-Year": "2026" },
+        body: data,
+      });
+      renderPgd(result);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  const pgdDropzone = document.getElementById("pgd-dropzone");
+  const pgdFileInput = document.getElementById("pgd-file-input");
+  pgdDropzone.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    pgdDropzone.classList.add("is-hot");
+  });
+  pgdDropzone.addEventListener("dragleave", () => pgdDropzone.classList.remove("is-hot"));
+  pgdDropzone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    pgdDropzone.classList.remove("is-hot");
+    uploadPgdFiles(event.dataTransfer.files);
+  });
+  pgdFileInput.addEventListener("change", () => uploadPgdFiles(pgdFileInput.files));
+  document.getElementById("btn-pgd-demo").addEventListener("click", loadPgdDemo);
+
+  document.getElementById("workspace-pgd").addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-copy]");
+    if (!button) return;
+    const text = button.getAttribute("data-copy") || "";
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copiado";
+      window.setTimeout(() => { button.textContent = "Copiar"; }, 1200);
+    } catch (_error) {
+      button.textContent = "Selecione e copie";
+      window.setTimeout(() => { button.textContent = "Copiar"; }, 1600);
+    }
+  });
+
+  document.getElementById("btn-pgd-json").addEventListener("click", () => {
+    if (!lastPgd) return;
+    download("fichas-pgd.json", JSON.stringify(lastPgd, null, 2), "application/json");
+  });
+  document.getElementById("btn-pgd-csv").addEventListener("click", () => {
+    if (!lastPgd) return;
+    download("fichas-pgd.csv", lastPgd.csv || "", "text/csv");
+  });
+  document.getElementById("btn-pgd-txt").addEventListener("click", () => {
+    if (!lastPgd) return;
+    download("fichas-pgd.txt", lastPgd.texto || "", "text/plain");
   });
 
   async function loadRules() {

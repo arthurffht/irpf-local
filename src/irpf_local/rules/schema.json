@@ -12,6 +12,8 @@
     "irrf",
     "isencao_acoes_vista",
     "prejuizo_buckets",
+    "jcp",
+    "pgd",
     "lei_15270",
     "tabela_progressiva_mensal",
     "tabela_progressiva_anual"
@@ -26,6 +28,8 @@
     "irrf": { "type": "object" },
     "isencao_acoes_vista": { "type": "object" },
     "prejuizo_buckets": { "type": "object" },
+    "jcp": { "type": "object" },
+    "pgd": { "type": "object" },
     "lei_15270": { "type": "object" },
     "tabela_progressiva_mensal": { "type": "array" },
     "tabela_progressiva_anual": { "type": "array" }

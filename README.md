@@ -1,6 +1,6 @@
 # irpf-local
 
-**Brazilian IRPF on your machine.** Read B3 trade exports, compute average cost, assess DARF 6015, and simulate Lei nº 15.270/2025 — offline, `Decimal`-exact, and with zero runtime dependencies.
+**Brazilian IRPF on your machine.** Read B3 trade exports, compute average cost, assess DARF 6015, assemble PGD fichas, and simulate Lei nº 15.270/2025 — offline, `Decimal`-exact, and with zero runtime dependencies.
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
@@ -31,20 +31,24 @@ flowchart LR
   pos["optional posicao_inicial.json"] --> engine
   rules["2026.json"] --> engine
   engine --> darf["DARF 6015"]
+  engine --> pgd["Fichas PGD"]
   engine --> lei["Lei 15.270/2025 report"]
   engine --> ui["Caderno Fiscal UI on 127.0.0.1"]
   engine -.->|"zero network calls"| offline["offline / Zero-PII"]
 ```
 
-Pipeline: `B3 .xlsx / CSV + optional posicao_inicial.json` → standard-library `Decimal` engine + bundled `2026.json` → DARF 6015 and Lei nº 15.270/2025 report. `irpf-local ui` serves that same engine on a local page.
+Pipeline: `B3 .xlsx / CSV + optional posicao_inicial.json` → standard-library `Decimal` engine + bundled `2026.json` → DARF 6015, Fichas PGD, and Lei nº 15.270/2025 report. `irpf-local ui` serves that same engine on a local page.
 
 ## What it does
 
-- Reads B3 Área do Investidor `.xlsx` exports with a native standard-library parser, plus a CSV fallback.
-- Computes weighted average cost, optional opening positions, and monthly realized results.
+- Reads B3 Área do Investidor `.xlsx` exports with a native standard-library parser, plus a CSV fallback, including corporate actions and proventos.
+- Computes weighted average cost, optional opening positions, and monthly realized results. Splits, reverse splits, and bonus shares keep the total cost basis intact.
 - Applies the R$ 20,000.00 monthly stock-sale exemption cliff, isolated loss buckets, IRRF offsets, and DARF 6015 with the R$ 10.00 accumulation rule.
+- Builds copy-ready Receita Federal PGD fichas (`irpf-local pgd`) for Bens e Direitos, rendimentos isentos, JCP, and monthly renda variável.
+- Flags Lei nº 15.270/2025 art. 6º-A when dividends from the same payer exceed R$ 50,000.00 in a month.
 - Simulates Lei nº 15.270/2025 arts. 3º-A, 6º-A, 11-A, and 16-A with `Decimal` arithmetic and a `legal_basis` on each output item.
-- Opens **Caderno Fiscal**, a local editorial workbench (`irpf-local ui`) for the 2026 simulator, B3/DARF 6015 assessment, and bundled rule citations.
+- Opens **Caderno Fiscal**, a local editorial workbench (`irpf-local ui`) for the 2026 simulator, B3/DARF 6015 assessment, Fichas PGD, and bundled rule citations.
+- Runs unit, plugin, and loopback UI end-to-end tests on Ubuntu, macOS, and Windows.
 - Reports the installed version and offline upgrade instructions with `irpf-local update`.
 
 ## Quickstart
@@ -71,6 +75,7 @@ irpf-local --version
 irpf-local info
 irpf-local rules check
 irpf-local b3 demo-b3.xlsx
+irpf-local pgd --demo --year 2026
 irpf-local simular-2026 --renda-mensal 6500 --json
 irpf-local ui --no-open
 irpf-local update
@@ -78,7 +83,7 @@ irpf-local update
 
 `irpf-local ui` starts a loopback server on `127.0.0.1:8765` (or the next free port) and opens Caderno Fiscal in the browser. Use `--no-open` to skip the browser, `--port` to choose a port, and keep `--host` on loopback. The page never loads fonts, CDNs, or analytics.
 
-The B3 workspace accepts a drop of `.xlsx` / `.csv` files or **Carregar carteira demonstrativa (Zero-PII)** for a synthetic portfolio.
+The B3 and Fichas PGD workspaces accept a drop of `.xlsx` / `.csv` files or the synthetic Zero-PII demo portfolio, including corporate actions and proventos.
 
 `scripts/generate_demo_b3.py` is standard-library only and writes fictional tickers, dates, and amounts. Do not commit real brokerage exports.
 
@@ -130,6 +135,7 @@ Your own files:
 ```bash
 irpf-local b3 ./negociacoes-jan.xlsx ./negociacoes-fev.xlsx --json
 irpf-local b3 ./negociacoes.xlsx --posicao-inicial ./posicao_inicial.json
+irpf-local pgd ./negociacoes.xlsx --year 2026 --json
 ```
 
 `posicao_inicial.json` example:

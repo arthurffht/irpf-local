@@ -138,11 +138,17 @@ def read_trades_csv(path: Path) -> list[TradeEvent]:
             if not ticker:
                 continue
             taxas_raw = pick(row, "taxas", "taxa", "corretagem", "custos")
+            lado = pick(row, "lado", "c/v", "tipo", "tipo de movimentacao", "tipo de movimentação")
+            from irpf_local.ledger import classify_movimento
+
+            kind = classify_movimento(lado) if lado else None
+            if kind not in {None, "compra", "venda"}:
+                continue
             events.append(
                 normalize_row(
                     data=_parse_csv_date(pick(row, "data", "data do negocio", "data do negócio")),
                     ticker=ticker,
-                    lado=pick(row, "lado", "c/v", "tipo", "tipo de movimentacao", "tipo de movimentação"),
+                    lado=lado,
                     quantidade=parse_decimal_text(pick(row, "quantidade", "qtde"), name="quantidade"),
                     preco=parse_decimal_text(pick(row, "preco", "preço"), name="preco"),
                     mercado=pick(row, "mercado") or "VISTA",
@@ -153,3 +159,113 @@ def read_trades_csv(path: Path) -> list[TradeEvent]:
                 )
             )
     return events
+
+
+def _csv_pick(fields: dict[str, str], row: dict[str, str], *aliases: str) -> str:
+    for alias in aliases:
+        key = fields.get(alias)
+        if key is not None and row.get(key) not in (None, ""):
+            return str(row[key]).strip()
+    return ""
+
+
+def read_b3_csv(path: Path):
+    """Read trades, corporate actions, and proventos from a UTF-8 CSV."""
+    from irpf_local.ledger import (
+        B3Ledger,
+        classify_movimento,
+        normalize_corporate_action,
+        normalize_provento,
+    )
+
+    ledger = B3Ledger()
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if reader.fieldnames is None:
+            raise ValueError(f"{path} has no header")
+        fields = {name.strip().casefold(): name for name in reader.fieldnames}
+        for row in reader:
+            ticker = _csv_pick(
+                fields, row, "ticker", "codigo", "código", "codigo de negociacao", "código de negociação", "ativo", "produto"
+            )
+            if not ticker:
+                continue
+            tipo_raw = _csv_pick(
+                fields,
+                row,
+                "tipo",
+                "evento",
+                "lado",
+                "c/v",
+                "tipo de movimentacao",
+                "tipo de movimentação",
+                "tipo de evento",
+                "movimentacao",
+                "movimentação",
+            )
+            kind = classify_movimento(tipo_raw) if tipo_raw else None
+            data = _parse_csv_date(
+                _csv_pick(fields, row, "data", "data do negocio", "data do negócio", "pagamento", "data pagamento")
+            )
+            instituicao = _csv_pick(fields, row, "instituicao", "instituição", "corretora")
+            if kind in {None, "compra", "venda"}:
+                taxas_raw = _csv_pick(fields, row, "taxas", "taxa", "corretagem", "custos")
+                lado = tipo_raw or _csv_pick(fields, row, "lado", "c/v")
+                ledger.trades.append(
+                    normalize_row(
+                        data=data,
+                        ticker=ticker,
+                        lado=lado,
+                        quantidade=parse_decimal_text(
+                            _csv_pick(fields, row, "quantidade", "qtde"), name="quantidade"
+                        ),
+                        preco=parse_decimal_text(_csv_pick(fields, row, "preco", "preço"), name="preco"),
+                        mercado=_csv_pick(fields, row, "mercado") or "VISTA",
+                        instituicao=instituicao,
+                        taxas=parse_decimal_text(taxas_raw, name="taxas") if taxas_raw else to_decimal("0"),
+                        observacao=_csv_pick(fields, row, "obs", "observacao", "observação"),
+                        source=path.name,
+                    )
+                )
+                continue
+            if kind in {"desdobramento", "grupamento", "bonificacao"}:
+                fator_raw = _csv_pick(fields, row, "fator", "proporcao", "proporção", "ratio")
+                qty_raw = _csv_pick(fields, row, "quantidade", "qtde")
+                custo_raw = _csv_pick(fields, row, "custo", "custo atribuido", "custo atribuído", "preco", "preço")
+                ledger.acoes_corporativas.append(
+                    normalize_corporate_action(
+                        data=data,
+                        ticker=ticker,
+                        tipo=kind,
+                        fator=parse_decimal_text(fator_raw, name="fator") if fator_raw else None,
+                        quantidade=parse_decimal_text(qty_raw, name="quantidade") if qty_raw else None,
+                        custo_unitario=parse_decimal_text(custo_raw, name="custo") if custo_raw else None,
+                        instituicao=instituicao,
+                        observacao=_csv_pick(fields, row, "obs", "observacao", "observação"),
+                        source=path.name,
+                    )
+                )
+                continue
+            qty_raw = _csv_pick(fields, row, "quantidade", "qtde")
+            valor_raw = _csv_pick(fields, row, "valor", "valor liquido", "valor líquido", "valor da operacao", "valor da operação")
+            bruto_raw = _csv_pick(fields, row, "valor_bruto", "valor bruto", "bruto")
+            liquido_raw = _csv_pick(fields, row, "valor_liquido", "valor líquido", "liquido", "líquido")
+            irrf_raw = _csv_pick(fields, row, "irrf", "imposto retido", "ir")
+            ledger.proventos.append(
+                normalize_provento(
+                    data=data,
+                    ticker=ticker,
+                    tipo=kind or tipo_raw,
+                    quantidade=parse_decimal_text(qty_raw, name="quantidade") if qty_raw else None,
+                    valor=parse_decimal_text(valor_raw, name="valor") if valor_raw else None,
+                    valor_bruto=parse_decimal_text(bruto_raw, name="valor_bruto") if bruto_raw else None,
+                    valor_liquido=parse_decimal_text(liquido_raw, name="valor_liquido") if liquido_raw else None,
+                    irrf=parse_decimal_text(irrf_raw, name="irrf") if irrf_raw else None,
+                    pagador=_csv_pick(fields, row, "pagador", "fonte pagadora", "emissor") or ticker,
+                    instituicao=instituicao,
+                    source=path.name,
+                )
+            )
+    ledger.dedup()
+    ledger.sort()
+    return ledger

@@ -57,6 +57,10 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: irpf-local b3 demo-b3.xlsx
 
+      - name: Build PGD fichas from the synthetic demo
+        working-directory: ${{ runner.temp }}
+        run: irpf-local pgd --demo --year 2026 --json
+
       - name: UI help
         run: irpf-local ui --help
 

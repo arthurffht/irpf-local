@@ -17,6 +17,8 @@ REQUIRED_RULE_KEYS = (
     "irrf",
     "isencao_acoes_vista",
     "prejuizo_buckets",
+    "jcp",
+    "pgd",
     "lei_15270",
     "tabela_progressiva_mensal",
     "tabela_progressiva_anual",
@@ -131,6 +133,17 @@ def validate_rules(rules: dict[str, Any]) -> None:
         raise RulesError("swing IRRF must be 0.00005")
     if to_decimal(rules["irrf"]["day_trade_aliquota"]) != to_decimal("0.01"):
         raise RulesError("day-trade IRRF must be 0.01")
+    _require_legal_basis(rules["jcp"], "jcp")
+    if to_decimal(rules["jcp"]["irrf_aliquota"], name="jcp.irrf_aliquota") != to_decimal("0.15"):
+        raise RulesError("JCP IRRF must be 0.15")
+    _require_legal_basis(rules["pgd"], "pgd")
+    bens = rules["pgd"].get("bens")
+    if not isinstance(bens, dict):
+        raise RulesError("pgd.bens must be an object")
+    for classe in ("acao", "unit", "fii", "etf", "fiagro"):
+        mapping = bens.get(classe)
+        if not isinstance(mapping, dict) or not mapping.get("grupo") or not mapping.get("codigo"):
+            raise RulesError(f"pgd.bens.{classe} must include grupo and codigo")
 
 
 def validate_assets(assets: dict[str, Any]) -> None:

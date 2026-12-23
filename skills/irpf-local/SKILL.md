@@ -15,6 +15,8 @@ python -m irpf_local info
 python -m irpf_local rules check
 python -m irpf_local b3 ./negociacoes.xlsx --json
 python -m irpf_local b3 ./jan.xlsx ./fev.xlsx --posicao-inicial ./posicao_inicial.json --json
+python -m irpf_local pgd ./negociacoes.xlsx --year 2026 --json
+python -m irpf_local pgd --demo --json
 python -m irpf_local simular-2026 --renda-mensal 6000.00 --renda-anual 72000.00 --dividendos-mensais 0 --json
 python -m irpf_local ui --no-open
 python -m irpf_local update
