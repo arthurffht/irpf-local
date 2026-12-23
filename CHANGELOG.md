@@ -7,6 +7,20 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- `irpf-local mcp`, a standard-library Model Context Protocol server over stdio with eight tools and two read-only resources, `irpf://rules/2026` and `irpf://status`. The filesystem sandbox supports `--no-fs` and `--allowed-dir`. Imports use Zero-PII redaction.
+- A bilingual editorial landing page and [zero-install web app](https://arthurffht.github.io/irpf-local/) on GitHub Pages. Pyodide (WebAssembly) runs the same Python tax engine in the browser. A service worker and manifest support offline use as a progressive web app.
+- Save and reopen local `.irpf.json` projects in the web UI.
+- An opt-in “Check for updates” action in the local web UI.
+- A public [roadmap](ROADMAP.md).
+
+### Fixed
+
+- `update.py` now recommends `pip install --upgrade irpf-local`.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

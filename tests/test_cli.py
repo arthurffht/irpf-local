@@ -35,7 +35,7 @@ class CliSmokeTests(unittest.TestCase):
         buf = io.StringIO()
         with redirect_stdout(buf):
             self.assertEqual(main(["update"]), 0)
-        self.assertIn("0.5.0", buf.getvalue())
+        self.assertIn("0.6.0", buf.getvalue())
 
     def test_v040_cli_demos(self) -> None:
         for command in (

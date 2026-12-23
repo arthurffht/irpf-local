@@ -29,18 +29,18 @@ class _FakeResponse:
 class UpdateCommandTests(unittest.TestCase):
     def test_offline_status_and_cli(self) -> None:
         status = installed_status()
-        self.assertEqual(status["versao_instalada"], "0.5.0")
+        self.assertEqual(status["versao_instalada"], "0.6.0")
         self.assertTrue(status["regras"]["ok"])
         self.assertEqual(status["regras"]["ano_calendario"], 2026)
         report = format_offline_report(status)
-        self.assertIn("irpf-local 0.5.0", report)
+        self.assertIn("irpf-local 0.6.0", report)
         self.assertIn("pip install --upgrade irpf-local", report)
         self.assertIn("desligada", report)
         buf = io.StringIO()
         with redirect_stdout(buf):
             self.assertEqual(main(["update"]), 0)
         output = buf.getvalue()
-        self.assertIn("0.5.0", output)
+        self.assertIn("0.6.0", output)
         self.assertIn("2026", output)
         self.assertNotIn("consulta online: há", output)
 
@@ -48,16 +48,16 @@ class UpdateCommandTests(unittest.TestCase):
         def opener(request, timeout=5.0):  # noqa: ANN001
             self.assertEqual(timeout, 5.0)
             self.assertIn("releases/latest", request.full_url)
-            return _FakeResponse({"tag_name": "v0.6.0"})
+            return _FakeResponse({"tag_name": "v0.6.1"})
 
         result = check_online(opener=opener)
         self.assertTrue(result["ok"])
         self.assertTrue(result["atualizacao_disponivel"])
-        self.assertEqual(result["versao_remota"], "0.6.0")
+        self.assertEqual(result["versao_remota"], "0.6.1")
 
     def test_check_online_current_release(self) -> None:
         def opener(request, timeout=5.0):  # noqa: ANN001
-            return _FakeResponse({"tag_name": "v0.5.0"})
+            return _FakeResponse({"tag_name": "v0.6.0"})
 
         result = check_online(opener=opener)
         self.assertTrue(result["ok"])
