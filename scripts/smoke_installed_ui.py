@@ -19,7 +19,7 @@ def main() -> int:
     try:
         with urllib.request.urlopen(base + "/api/health", timeout=10) as response:
             health = json.loads(response.read().decode("utf-8"))
-        if not health.get("ok") or health.get("versao") != "0.5.0":
+        if not health.get("ok") or health.get("versao") != "0.6.0":
             raise SystemExit(f"health check failed: {health}")
         with urllib.request.urlopen(base + "/", timeout=10) as response:
             html = response.read().decode("utf-8")

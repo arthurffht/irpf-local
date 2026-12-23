@@ -17,7 +17,7 @@ English · [Brazilian Portuguese](README.pt-BR.md)
 
 `irpf-local` is a local-first calculator for IRPF, Brazil's personal income tax. It reads trade files from B3, the Brazilian stock exchange; computes average cost in `decimal.Decimal`; assesses DARF 6015, the monthly payment slip for variable-income gains; compares itemized and standard deductions; prices Brazilian-custody crypto and foreign holdings; flags potential audit holds by Brazil's tax authority; and writes copy-ready forms for the PGD, the Receita Federal desktop filing program. Caderno Fiscal, the local notebook UI, binds only to `127.0.0.1`. Runtime dependencies: none. Zero-PII means brokerage files and taxpayer identifiers stay on disk.
 
-## Caderno Fiscal · v0.5.0
+## Caderno Fiscal · v0.6.0
 
 Switch between English and Brazilian Portuguese (EN | PT-BR) across the entire interface, including messages and printable dossiers. The redesigned light and dark themes are shown below with synthetic demo data. Collapse the sidebar on desktop or open it as a drawer on mobile.
 
@@ -110,7 +110,7 @@ irpf-local update
 | Tests | Closed | None | **113 tests · Ubuntu, macOS, Windows · Python 3.11–3.13** |
 | Platforms | Browser / vendor app | Spreadsheet | **Linux, macOS, Windows, Termux** |
 
-## Capabilities · v0.5.0
+## Capabilities · v0.6.0
 
 1. **Law 15.270/2025 simulator** (`simular-2026`) — monthly and annual reduction, dividend withholding, and a minimum-tax sketch, each line tagged with `legal_basis`.
 2. **Itemized vs. standard deduction** (`deducoes`) — 20% simplified discount capped at R$&nbsp;17,640.00, Law 9.250/1995 deductions, art.&nbsp;11-A annual reduction, tax due or refund, and the cheaper model.

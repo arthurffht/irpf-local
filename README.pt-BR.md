@@ -17,7 +17,7 @@ Para usar o terminal, execute `pip install irpf-local`. Inicie a interface local
 
 O `irpf-local` calcula o Imposto de Renda da Pessoa Física no computador do contribuinte. Lê exportações da B3, calcula custo médio em `decimal.Decimal`, apura o DARF 6015, compara Completa vs. Simplificada, precifica cripto em custódia no Brasil e investimentos no exterior, aponta riscos de malha fina e monta fichas prontas para o PGD, o Programa Gerador da Declaração da Receita Federal. O Caderno Fiscal, a interface local, escuta só em `127.0.0.1`. Dependências de execução: nenhuma. Zero-PII significa que a planilha da corretora e o CPF não saem do disco.
 
-## Caderno Fiscal · v0.5.0
+## Caderno Fiscal · v0.6.0
 
 Alterne entre inglês e português do Brasil (EN | PT-BR) em toda a interface, inclusive nas mensagens e nos dossiês para impressão. As capturas abaixo mostram os temas claro e escuro redesenhados com dados fictícios. No computador, é possível recolher a barra lateral. No celular, ela se abre como uma gaveta.
 
@@ -109,7 +109,7 @@ irpf-local update
 | Testes | Fechados | Nenhum | **113 testes · Ubuntu, macOS, Windows · Python 3.11–3.13** |
 | Plataformas | Navegador / aplicativo do fornecedor | Planilha | **Linux, macOS, Windows, Termux** |
 
-## O que a v0.5.0 faz
+## O que a v0.6.0 faz
 
 1. **Simulador da Lei nº 15.270/2025** (`simular-2026`) — redução mensal e anual, retenção sobre dividendos e esboço da tributação mínima, cada linha com `legal_basis`.
 2. **Completa vs. Simplificada e deduções** (`deducoes`) — desconto simplificado de 20% limitado a R$&nbsp;17.640,00, deduções da Lei nº&nbsp;9.250/1995, redução anual do art.&nbsp;11-A, imposto a pagar ou a restituir e o modelo mais barato.
