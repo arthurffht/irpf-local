@@ -90,8 +90,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-html[data-booting="1"] body { visibility: hidden; }
-
 h1, h2, h3, p, ul, dl, dd, figure, fieldset { margin: 0; padding: 0; }
 ul { list-style: none; }
 fieldset { border: 0; min-width: 0; }
@@ -667,4 +665,49 @@ details summary:hover { color: var(--ink); }
   body, .panel { background: #FFFFFF; color: #000000; box-shadow: none; }
   .split { display: block; }
   tr, .finding, .panel { break-inside: avoid; }
+}
+
+/* Guided view */
+[data-mode="guided"] :is(.sidebar, .menu-button, .workspace, .crumbs, #save-project, #load-project),
+[data-mode="complete"] #guide { display: none; }
+[data-mode="guided"] .modes { margin-right: auto; }
+#guide { max-width: 660px; margin: auto; }
+#guide h1 { margin: 22px 0 16px; }
+.guide-kicker { font-weight: 650; color: var(--accent); }
+#guide ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+#guide li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 2px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+#guide li[aria-current="step"] { border-color: currentColor; color: var(--accent); font-weight: 650; }
+#guide b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--track); }
+#guide [aria-current="step"] b { background: var(--accent); color: var(--on-accent); }
+#guide input { font-variant-numeric: tabular-nums; }
+#guide .field { min-width: 0; }
+.guide-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+#guide-result .guide-actions { margin-top: 20px; }
+.guide-balance { border-left: 4px solid var(--accent); }
+.guide-balance strong { font-size: clamp(24px, 5vw, 40px); color: var(--accent); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  #guide > :is(form, #guide-result) { animation: enter-step 240ms var(--ease); }
+}
+@keyframes enter-step { from { opacity: 0; transform: translateY(5px); } }
+@media (max-width: 600px) {
+  .topbar .crumbs { display: none; }
+  .modes { margin-right: auto; }
+  .topbar .segmented button { padding-inline: 6px; }
+  #guide li { flex-direction: column; font-size: 12px; text-align: center; }
+  #guide fieldset { grid-template-columns: minmax(0, 1fr); }
 }

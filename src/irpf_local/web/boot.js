@@ -28,5 +28,5 @@
     : (prefersDark ? "dark" : "light");
 
   root.dataset.rail = read("irpf-local-rail") === "1" ? "1" : "0";
-  root.dataset.booting = "1";
+  root.dataset.mode = location.hash || read("irpf-local-mode") === "complete" ? "complete" : "guided";
 })();

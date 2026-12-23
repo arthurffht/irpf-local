@@ -63,18 +63,26 @@ def build(output, archive=None):
     (output / "index.html").write_bytes((PAGES / "landing.html").read_bytes())
     for name in ("icon.svg", "landing.css"):
         (output / name).write_bytes((PAGES / name).read_bytes())
-    for name in ("pyodide-bridge.js", "manifest.webmanifest", "icon.svg", "pages.css"):
+    for name in ("pyodide-worker.js", "pyodide-bridge.js", "manifest.webmanifest", "icon.svg", "pages.css"):
         (app / name).write_bytes((PAGES / name).read_bytes())
 
     html = (PACKAGE / "web/index.html").read_text(encoding="utf-8")
     html = html.replace('="/', '="./').replace("__IRPF_TOKEN__", "browser").replace("__IRPF_VERSION__", __version__)
-    html = html.replace("</head>", f"""  <link rel="icon" href="./icon.svg">
+    html = html.replace('  <link rel="stylesheet" href="./styles.css">', f"""  <link rel="icon" href="./icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./pages.css">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'sha256-{DOSSIE_STYLE_HASH}'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'none'">
-</head>""")
-    html = html.replace('<script src="./app.js">', """<dialog id="engine" aria-live="polite" open>Carregando… / Loading…</dialog>
-  <script src="./pyodide-bridge.js">""")
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'sha256-{DOSSIE_STYLE_HASH}'; img-src 'self' data:; form-action 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="preload" as="script" href="./i18n.js">
+  <link rel="preload" as="script" href="./pyodide-bridge.js">
+  <link rel="preload" as="script" href="./app.js">""")
+    html = html.replace('<main id="main" tabindex="-1">', """<div id="engine-status" role="status">
+        <span data-i18n="engine.loading"></span>
+        <button class="link-button" hidden data-i18n="engine.retry"></button>
+      </div>
+      <main id="main" tabindex="-1">""")
+    html = html.replace('<script src="./app.js">',
+                        '<script src="./pyodide-bridge.js"></script>\n  <script src="./app.js">')
     (app / "index.html").write_text(html, encoding="utf-8", newline="\n")
     worker = (PAGES / "sw.js").read_bytes()
     digest = hashlib.sha256(worker)

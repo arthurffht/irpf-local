@@ -1362,7 +1362,8 @@
       if (collapsed) link.title = link.querySelector("span").textContent;
       else link.removeAttribute("title");
     });
-    if (current) document.title = `${t(`nav.${current}`)} · ${t("app.title")} ${version}`;
+    if (root.dataset.mode === "guided") document.title = t("guide.title") + " · " + t("app.title");
+    else if (current) document.title = `${t(`nav.${current}`)} · ${t("app.title")} ${version}`;
   }
 
   function showModule(name) {
@@ -1392,10 +1393,120 @@
     }
   }
 
+  let preferredMode = root.dataset.mode;
   function route() {
-    const name = window.location.hash.slice(1);
-    showModule(modules.includes(name) ? name : "simulador");
+    const name = location.hash.slice(1);
+    const guided = !modules.includes(name) && preferredMode === "guided";
+    root.dataset.mode = guided ? "guided" : "complete";
+    $("guided").setAttribute("aria-pressed", String(guided));
+    $("complete").setAttribute("aria-pressed", String(!guided));
+    showModule(modules.includes(name) ? name : current || "simulador");
+    labelNavigation();
   }
+
+  for (const mode of ["guided", "complete"]) {
+    $(mode).onclick = () => {
+      preferredMode = mode;
+      remember("irpf-local-mode", mode);
+      history.replaceState(null, "", location.pathname + location.search);
+      setDrawer(false, false);
+      route();
+      window.scrollTo(0, 0);
+    };
+  }
+
+  // Guided forms are separate from the complete view's versioned project fields.
+  const [income, deductions] = $("guide").querySelectorAll("form");
+  const steps = [income, deductions, $("guide-result")];
+  function step(index) {
+    steps.forEach((node, i) => { node.hidden = i !== index; });
+    $("guide").querySelectorAll("li").forEach((node, i) => {
+      node.setAttribute("aria-current", i === index ? "step" : "false");
+    });
+    const heading = $("guide-title");
+    heading.dataset.i18n = ["guide.income", "guide.deductions", "guide.result"][index];
+    heading.textContent = t(heading.dataset.i18n);
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+
+  $("guide").querySelectorAll('[data-i18n="guide.back"]').forEach((button, index) => {
+    button.onclick = () => step(index);
+  });
+  $("guide").querySelectorAll("input[inputmode=decimal]").forEach(input => {
+    input.onblur = () => { if (input.value) reformatMoney(input); };
+  });
+  const monthly = $("guide-month");
+  const annual = $("guide-year");
+  annual.dataset.required = "";
+  monthly.oninput = () => {
+    const parsed = parseMoney(monthly.value, monthly.id);
+    annual.value = parsed.value ? amount(fixed(cents(parsed.value) * 12n, 2, ["", "."])) : "";
+    setFieldError(annual, null);
+  };
+  annual.oninput = () => {
+    monthly.value = "";
+    setFieldError(monthly, null);
+  };
+  $("sample").onclick = () => {
+    writeMoney(monthly.id, "5800");
+    writeMoney(annual.id, "69600");
+    writeMoney("guide-tax", "3200");
+  };
+
+  let earnings;
+  income.onsubmit = event => {
+    event.preventDefault();
+    const month = readMoney(monthly.id);
+    const year = readMoney(annual.id);
+    const tax = readMoney("guide-tax");
+    if ([month, year, tax].includes(null)) return income.querySelector('[aria-invalid="true"]')?.focus();
+    earnings = { renda_tributavel_anual: year, irrf_retido: tax };
+    step(1);
+  };
+
+  $("skip").onclick = () => {
+    deductions.reset();
+    deductions.requestSubmit();
+  };
+  deductions.onsubmit = event => {
+    event.preventDefault();
+    const body = {
+      ...earnings, inss: readMoney("guide-inss"), dependentes: readCount("guide-people"),
+      despesas_medicas: readMoney("guide-health"), pgbl: readMoney("guide-pension"),
+    };
+    const school = readMoney("guide-school");
+    if ([...Object.values(body), school].includes(null)) return deductions.querySelector('[aria-invalid="true"]')?.focus();
+    body.despesas_educacao = [{ pessoa: "titular", valor: school }];
+    step(2);
+    slots.guide.target.textContent = t("guide.wait");
+    load("guide", () => postJson("/api/deducoes", body));
+  };
+
+  defineSlot("guide", { render(result, slot) {
+    const best = result.recomendacao.modelo;
+    const model = best === "completa" ? result.completa : result.simplificada;
+    const refund = cents(model.imposto_a_restituir) > 0n;
+    const verdict = refund ? "guide.refund" : cents(model.imposto_a_pagar) > 0n
+      ? "guide.pay" : cents(model.imposto_devido) === 0n ? "guide.zero" : "guide.settled";
+    paint(slot.target, html`
+      <div class="panel guide-balance">
+        <p>${t("guide.estimate")}</p>
+        <h2>${t(verdict)}</h2>
+        <strong>${money(refund ? model.imposto_a_restituir : model.imposto_a_pagar)}</strong>
+      </div>
+      <div class="panel form">
+        <h2>${result.recomendacao.texto}</h2>
+        <p>${t("guide.compare")}</p>
+        ${compareBars([
+          { label: t("ded.standard"), value: result.simplificada.imposto_devido, main: best === "simplificada" },
+          { label: t("ded.itemized"), value: result.completa.imposto_devido, main: best === "completa" },
+        ], "guide")}
+        ${(result.avisos || []).map(note => html`<p class="notice warn">${note}</p>`)}
+        <p>${t("guide.copy")}</p>
+        ${legalNotes(result.legal_basis, "guide-legal")}
+      </div>`);
+  } });
 
   function setDrawer(open, restoreFocus = true) {
     if ((root.dataset.drawer === "open") === open) return;
@@ -1436,7 +1547,7 @@
     url.searchParams.delete("lang");
     window.history.replaceState(null, "", url);
     translatePage();
-    document.querySelectorAll("[data-money]").forEach(reformatMoney);
+    document.querySelectorAll("[data-money], #guide input[inputmode=decimal]:not(:placeholder-shown)").forEach(reformatMoney);
     fieldErrors.forEach((key, input) => { $(`${input.id}-error`).textContent = t(key); });
     ["renda-mensal", "renda-anual", "dividendos"].forEach((id) => {
       const { value } = parseMoney($(id).value, id);
@@ -1566,6 +1677,6 @@
   ["renda-mensal", "renda-anual", "dividendos"].forEach((id) => setSlider(id, parseMoney($(id).value, id).value));
   route();
   translatePage();
-  root.dataset.booting = "0";
+
   simulate();
 })();
