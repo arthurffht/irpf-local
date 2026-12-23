@@ -21,11 +21,17 @@ def reject_float(value: Any, *, name: str = "value") -> None:
         )
 
 
+def _finite(value: Decimal, name: str) -> Decimal:
+    if not value.is_finite():
+        raise ValueError(f"{name} is not a valid decimal: {value!r}")
+    return value
+
+
 def to_decimal(value: Any, *, name: str = "value") -> Decimal:
     """Convert *value* to Decimal. Floats are rejected explicitly."""
     reject_float(value, name=name)
     if isinstance(value, Decimal):
-        return value
+        return _finite(value, name)
     if isinstance(value, bool):
         raise TypeError(f"{name} must not be a boolean")
     if isinstance(value, int):
@@ -35,7 +41,7 @@ def to_decimal(value: Any, *, name: str = "value") -> Decimal:
         if not text:
             raise ValueError(f"{name} is empty")
         try:
-            return Decimal(text)
+            return _finite(Decimal(text), name)
         except InvalidOperation as exc:
             raise ValueError(f"{name} is not a valid decimal: {value!r}") from exc
     raise TypeError(f"{name} must be Decimal, int, or str; got {type(value).__name__}")
@@ -45,7 +51,7 @@ def parse_decimal_text(value: Any, *, name: str = "value") -> Decimal:
     """Parse spreadsheet or CSV numeric text, including Brazilian formats."""
     reject_float(value, name=name)
     if isinstance(value, Decimal):
-        return value
+        return _finite(value, name)
     if isinstance(value, int) and not isinstance(value, bool):
         return Decimal(value)
     if value is None:
@@ -62,7 +68,7 @@ def parse_decimal_text(value: Any, *, name: str = "value") -> Decimal:
     elif "," in text:
         text = text.replace(".", "").replace(",", ".")
     try:
-        return Decimal(text)
+        return _finite(Decimal(text), name)
     except InvalidOperation as exc:
         raise ValueError(f"{name} is not a valid decimal: {value!r}") from exc
 

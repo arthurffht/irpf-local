@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from irpf_local.decimal_utils import ZERO, decimal_to_str, quantize_money, quantize_qty, to_decimal
+from irpf_local.i18n import DEFAULT_LANG, discriminacao_fields, format_brl, format_qty, tr, translate_static
 from irpf_local.portfolio import Position
 from irpf_local.rules_loader import load_rules
 from irpf_local.tabular import TabularError, load_records, money_field, parse_date, text_field
@@ -133,6 +134,7 @@ def assess_cripto(
     *,
     year: int = 2026,
     rules: dict[str, Any] | None = None,
+    lang: str = DEFAULT_LANG,
 ) -> dict[str, Any]:
     if year < 2000 or year > 2100:
         raise ValueError("ano-calendário inválido")
@@ -240,6 +242,16 @@ def assess_cripto(
             continue
         classe = classificar_cripto(ativo)
         mapping = pgd_map[classe]
+
+        def texto(idioma: str) -> dict[str, Any]:
+            return {
+                "quantidade": format_qty(pos.quantidade, idioma),
+                "ticker": ativo,
+                "medio": format_brl(pos.preco_medio, idioma),
+                "total": format_brl(pos.custo_total, idioma),
+                "ano": year,
+            }
+
         bens.append(
             {
                 "ativo": ativo,
@@ -251,12 +263,7 @@ def assess_cripto(
                 "quantidade": decimal_to_str(pos.quantidade),
                 "custo_medio": decimal_to_str(pos.preco_medio),
                 "situacao_31_12": decimal_to_str(quantize_money(pos.custo_total)),
-                "discriminacao": (
-                    f"{decimal_to_str(pos.quantidade)} {ativo} custodiados no Brasil, "
-                    f"custo médio {decimal_to_str(quantize_money(pos.preco_medio))}, "
-                    f"custo total {decimal_to_str(quantize_money(pos.custo_total))}, "
-                    f"posição em 31/12/{year}."
-                ),
+                **discriminacao_fields("bens.cripto", texto, lang),
             }
         )
 
@@ -276,27 +283,32 @@ def assess_cripto(
         "legal_basis": list(rules["ganho_capital"]["legal_basis"]),
         "disclaimer": DISCLAIMER,
     }
-    payload["texto"] = render_cripto_text(payload)
+    payload = translate_static(payload, lang)
+    payload["texto"] = render_cripto_text(payload, lang)
     payload["csv"] = render_cripto_csv(payload)
     return payload
 
 
-def render_cripto_text(payload: dict[str, Any]) -> str:
+def render_cripto_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str:
+    def t(text: str) -> str:
+        return tr(text, lang)
+
     lines = [
-        f"Criptoativos {payload['ano_calendario']} · custódia no Brasil",
-        f"Eventos lidos: {payload['eventos']}",
+        f"{t('Criptoativos')} {payload['ano_calendario']} · {t('custódia no Brasil')}",
+        f"{t('Eventos lidos')}: {payload['eventos']}",
     ]
     for month in payload["meses"]:
         lines.append(
-            f"{month['ano_mes']} vendas={month['vendas']} isencao={month['isencao_35k']} "
-            f"base={month['base']} imposto={month['imposto']}"
+            f"{month['ano_mes']} {t('vendas')}={format_brl(month['vendas'], lang)} "
+            f"{t('isenção')}={t('Sim' if month['isencao_35k'] else 'Não')} "
+            f"base={format_brl(month['base'], lang)} {t('imposto')}={format_brl(month['imposto'], lang)}"
         )
-    lines.append(f"Imposto anual: {payload['totais']['imposto_devido']}")
-    lines.append("Bens e Direitos 31/12:")
+    lines.append(f"{t('Imposto anual')}: {format_brl(payload['totais']['imposto_devido'], lang)}")
+    lines.append(f"{t('Bens e Direitos 31/12')}:")
     for item in payload["bens_e_direitos"]:
         lines.append(
-            f"  {item['grupo_codigo']} {item['ativo']} qtd {item['quantidade']} "
-            f"situação {item['situacao_31_12']}"
+            f"  {item['grupo_codigo']} {item['ativo']} {t('qtd')} {format_qty(item['quantidade'], lang)} "
+            f"{t('situação')} {format_brl(item['situacao_31_12'], lang)}"
         )
     lines.extend(["", payload["disclaimer"]])
     return "\n".join(lines) + "\n"
@@ -319,5 +331,10 @@ def render_cripto_csv(payload: dict[str, Any]) -> str:
     return buffer.getvalue()
 
 
-def assess_cripto_path(path: Path, *, year: int = 2026) -> dict[str, Any]:
-    return assess_cripto(load_cripto(path), year=year)
+def assess_cripto_path(
+    path: Path,
+    *,
+    year: int = 2026,
+    lang: str = DEFAULT_LANG,
+) -> dict[str, Any]:
+    return assess_cripto(load_cripto(path), year=year, lang=lang)

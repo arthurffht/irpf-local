@@ -11,6 +11,15 @@ from pathlib import Path
 from typing import Any
 
 from irpf_local.decimal_utils import ZERO, decimal_to_str, quantize_money, quantize_qty, to_decimal
+from irpf_local.i18n import (
+    DEFAULT_LANG,
+    discriminacao_fields,
+    format_amount,
+    format_brl,
+    format_qty,
+    tr,
+    translate_static,
+)
 from irpf_local.rules_loader import load_rules
 from irpf_local.tabular import TabularError, load_records, money_field, parse_date, text_field
 
@@ -119,6 +128,7 @@ def assess_exterior(
     year: int = 2026,
     prejuizo_anterior: Any = 0,
     rules: dict[str, Any] | None = None,
+    lang: str = DEFAULT_LANG,
 ) -> dict[str, Any]:
     if year < 2000 or year > 2100:
         raise ValueError("ano-calendário inválido")
@@ -222,6 +232,19 @@ def assess_exterior(
         if pos.quantidade == 0:
             continue
         info = meta.get(ticker, {"pais": "", "moeda": "USD"})
+
+        def texto(idioma: str) -> dict[str, Any]:
+            return {
+                "quantidade": format_qty(pos.quantidade, idioma),
+                "ticker": ticker,
+                "pais": info["pais"],
+                "moeda": info["moeda"],
+                "medio_moeda": format_amount(pos.medio_moeda, idioma),
+                "medio": format_brl(pos.medio_brl, idioma),
+                "total": format_brl(pos.custo_brl, idioma),
+                "ano": year,
+            }
+
         bens.append(
             {
                 "ticker": ticker,
@@ -235,12 +258,7 @@ def assess_exterior(
                 "custo_medio_moeda": decimal_to_str(pos.medio_moeda),
                 "custo_medio_brl": decimal_to_str(pos.medio_brl),
                 "situacao_31_12": decimal_to_str(quantize_money(pos.custo_brl)),
-                "discriminacao": (
-                    f"{decimal_to_str(pos.quantidade)} {ticker} ({info['pais']}), "
-                    f"custo médio {decimal_to_str(quantize_money(pos.medio_moeda))} {info['moeda']} / "
-                    f"{decimal_to_str(quantize_money(pos.medio_brl))} BRL, "
-                    f"custo total {decimal_to_str(quantize_money(pos.custo_brl))} em 31/12/{year}."
-                ),
+                **discriminacao_fields("bens.exterior", texto, lang),
             }
         )
 
@@ -269,23 +287,28 @@ def assess_exterior(
         "legal_basis": list(rules["lei_14754"]["legal_basis"]),
         "disclaimer": DISCLAIMER,
     }
-    payload["texto"] = render_exterior_text(payload)
+    payload = translate_static(payload, lang)
+    payload["texto"] = render_exterior_text(payload, lang)
     payload["csv"] = render_exterior_csv(payload)
     return payload
 
 
-def render_exterior_text(payload: dict[str, Any]) -> str:
+def render_exterior_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str:
     totais = payload["totais"]
+
+    def t(text: str) -> str:
+        return tr(text, lang)
+
     lines = [
-        f"Investimentos no exterior {payload['ano_calendario']} · Lei nº 14.754/2023",
-        f"Ganhos: {totais['ganhos_realizados']}",
-        f"Perdas: {totais['perdas_realizadas']}",
-        f"Dividendos: {totais['dividendos']}",
-        f"Base 15%: {totais['base_calculo']}",
-        f"Imposto bruto: {totais['imposto_bruto']}",
-        f"Crédito de imposto exterior: {totais['credito_imposto_exterior']}",
-        f"Imposto a pagar: {totais['imposto_a_pagar']}",
-        f"Prejuízo a transportar: {totais['prejuizo_a_transportar']}",
+        f"{t('Investimentos no exterior')} {payload['ano_calendario']} · {t('Lei nº 14.754/2023')}",
+        f"{t('Ganhos')}: {format_brl(totais['ganhos_realizados'], lang)}",
+        f"{t('Perdas')}: {format_brl(totais['perdas_realizadas'], lang)}",
+        f"{t('Dividendos')}: {format_brl(totais['dividendos'], lang)}",
+        f"{t('Base 15%')}: {format_brl(totais['base_calculo'], lang)}",
+        f"{t('Imposto bruto')}: {format_brl(totais['imposto_bruto'], lang)}",
+        f"{t('Crédito de imposto exterior')}: {format_brl(totais['credito_imposto_exterior'], lang)}",
+        f"{t('Imposto a pagar')}: {format_brl(totais['imposto_a_pagar'], lang)}",
+        f"{t('Prejuízo a transportar')}: {format_brl(totais['prejuizo_a_transportar'], lang)}",
         "",
         payload["disclaimer"],
     ]
@@ -306,9 +329,11 @@ def assess_exterior_path(
     *,
     year: int = 2026,
     prejuizo_anterior: Any = 0,
+    lang: str = DEFAULT_LANG,
 ) -> dict[str, Any]:
     return assess_exterior(
         load_exterior(path),
         year=year,
         prejuizo_anterior=prejuizo_anterior,
+        lang=lang,
     )

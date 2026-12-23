@@ -23,6 +23,7 @@ irpf-local deducoes --demo --format json
 irpf-local cripto --demo --format json
 irpf-local exterior --demo --format json
 irpf-local audit --demo --export-html dossie.html
+irpf-local audit --demo --lang en --export-html dossier.html
 irpf-local ui --no-open
 irpf-local update
 ```

@@ -26,7 +26,9 @@ irpf-local exterior --demo
 irpf-local audit --demo --export-html dossie.html
 ```
 
-No extra packages are required to run the library, CLI, or tests. The suite currently contains 79 tests and is run on Ubuntu, macOS, and Windows with Python 3.11, 3.12, and 3.13.
+No extra packages are required to run the library, CLI, or tests. The suite currently contains 113 tests and is run on Ubuntu, macOS, and Windows with Python 3.11, 3.12, and 3.13.
+
+For a browser check, run `irpf-local ui` and open a fresh tab on the local address. Use a separate browser profile with demo data only. Run the contents of `tests/browser_ui.js` in the developer console. The script changes the interface language and replaces form and upload state. It checks all seven modules, the drawer or collapsed sidebar, both languages, exact cents, clipboard values, a synthetic upload and the printable preview. Repeat at phone, tablet and desktop widths, including 960 and 961 pixels.
 
 ## Pull requests
 

@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 from irpf_local.decimal_utils import ZERO, decimal_to_str, quantize_money, to_decimal
+from irpf_local.i18n import DEFAULT_LANG, format_brl, msg, person_label, tr, translate_static
 from irpf_local.lei_15270 import imposto_tabela, reducao_anual
 from irpf_local.rules_loader import load_rules
 
@@ -35,6 +36,7 @@ def _educacao_itens(
     *,
     pessoas: int,
     teto: Decimal,
+    lang: str = DEFAULT_LANG,
 ) -> tuple[list[dict[str, str]], Decimal, Decimal, list[str]]:
     avisos: list[str] = []
     itens: list[dict[str, str]] = []
@@ -80,8 +82,14 @@ def _educacao_itens(
         )
         if sobra > 0:
             avisos.append(
-                f"Educação de {pessoa}: informado {decimal_to_str(valor)}, "
-                f"teto {decimal_to_str(teto)}, excesso não dedutível {decimal_to_str(sobra)}."
+                msg(
+                    "deducoes.educacao",
+                    lang,
+                    pessoa=person_label(pessoa, lang),
+                    informado=format_brl(valor, lang),
+                    teto=format_brl(teto, lang),
+                    excesso=format_brl(sobra, lang),
+                )
             )
     return itens, informado, dedutivel, avisos
 
@@ -132,6 +140,7 @@ def comparar_modelos(
     irrf_retido: Any = 0,
     carne_leao: Any = 0,
     rules: dict[str, Any] | None = None,
+    lang: str = DEFAULT_LANG,
 ) -> dict[str, Any]:
     rules = rules or load_rules()
     renda = _money(renda_tributavel_anual, name="renda_tributavel_anual")
@@ -158,17 +167,22 @@ def comparar_modelos(
         despesas_educacao,
         pessoas=pessoas,
         teto=teto_educacao,
+        lang=lang,
     )
     pgbl_dedutivel = pgbl_informado if pgbl_informado <= teto_pgbl else teto_pgbl
     pgbl_excesso = quantize_money(pgbl_informado - pgbl_dedutivel)
     if pgbl_excesso > 0:
         avisos.append(
-            f"PGBL: informado {decimal_to_str(pgbl_informado)}, "
-            f"teto de 12% {decimal_to_str(teto_pgbl)}, "
-            f"excesso não dedutível {decimal_to_str(pgbl_excesso)}."
+            msg(
+                "deducoes.pgbl",
+                lang,
+                informado=format_brl(pgbl_informado, lang),
+                teto=format_brl(teto_pgbl, lang),
+                excesso=format_brl(pgbl_excesso, lang),
+            )
         )
     if livro > renda:
-        avisos.append("Livro-caixa limitado à renda tributável anual informada.")
+        avisos.append(msg("deducoes.livro_caixa", lang))
         livro = renda
     dependentes_valor = quantize_money(por_dependente * Decimal(n_dep))
     completa_bruta = quantize_money(
@@ -213,7 +227,7 @@ def comparar_modelos(
         recomendado = "empate"
         economia = ZERO
 
-    return {
+    payload = {
         "ano_calendario": 2026,
         "renda_tributavel_anual": decimal_to_str(renda),
         "irrf_e_carne_leao": decimal_to_str(irrf),
@@ -242,11 +256,10 @@ def comparar_modelos(
         "recomendacao": {
             "modelo": recomendado,
             "economia": decimal_to_str(quantize_money(economia)),
-            "texto": (
-                f"O modelo {recomendado} resulta em imposto menor, "
-                f"com economia de R$ {decimal_to_str(quantize_money(economia))}."
-                if recomendado != "empate"
-                else "Os dois modelos resultam no mesmo imposto devido."
+            "texto": msg(
+                f"deducoes.recomendacao.{recomendado}",
+                lang,
+                economia=format_brl(economia, lang),
             ),
         },
         "avisos": avisos,
@@ -257,39 +270,44 @@ def comparar_modelos(
         ),
         "disclaimer": DISCLAIMER,
     }
+    return translate_static(payload, lang)
 
 
-def render_deducoes_text(payload: dict[str, Any]) -> str:
+def render_deducoes_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str:
     rec = payload["recomendacao"]
+
+    def t(text: str) -> str:
+        return tr(text, lang)
+
     lines = [
-        "Ajuste anual 2026 · Completa vs Simplificada",
-        f"Renda tributável: {payload['renda_tributavel_anual']}",
-        f"IRRF + carnê-leão: {payload['irrf_e_carne_leao']}",
+        t("Ajuste anual 2026 · Completa vs Simplificada"),
+        f"{t('Renda tributável')}: {payload['renda_tributavel_anual']}",
+        f"{t('IRRF + carnê-leão')}: {payload['irrf_e_carne_leao']}",
         "",
-        "SIMPLIFICADA",
-        f"  desconto: {payload['simplificada']['deducao']}",
-        f"  base: {payload['simplificada']['base_calculo']}",
-        f"  imposto tabela: {payload['simplificada']['imposto_tabela']}",
-        f"  redução art. 11-A: {payload['simplificada']['reducao_art_11a']}",
-        f"  imposto devido: {payload['simplificada']['imposto_devido']}",
-        f"  a pagar: {payload['simplificada']['imposto_a_pagar']}",
-        f"  a restituir: {payload['simplificada']['imposto_a_restituir']}",
-        f"  alíquota efetiva: {payload['simplificada']['aliquota_efetiva']}",
+        t("SIMPLIFICADA"),
+        f"  {t('desconto')}: {payload['simplificada']['deducao']}",
+        f"  {t('base')}: {payload['simplificada']['base_calculo']}",
+        f"  {t('imposto tabela')}: {payload['simplificada']['imposto_tabela']}",
+        f"  {t('redução art. 11-A')}: {payload['simplificada']['reducao_art_11a']}",
+        f"  {t('imposto devido')}: {payload['simplificada']['imposto_devido']}",
+        f"  {t('a pagar')}: {payload['simplificada']['imposto_a_pagar']}",
+        f"  {t('a restituir')}: {payload['simplificada']['imposto_a_restituir']}",
+        f"  {t('alíquota efetiva')}: {payload['simplificada']['aliquota_efetiva']}",
         "",
-        "COMPLETA",
-        f"  deduções: {payload['completa']['deducao']}",
-        f"  base: {payload['completa']['base_calculo']}",
-        f"  imposto tabela: {payload['completa']['imposto_tabela']}",
-        f"  redução art. 11-A: {payload['completa']['reducao_art_11a']}",
-        f"  imposto devido: {payload['completa']['imposto_devido']}",
-        f"  a pagar: {payload['completa']['imposto_a_pagar']}",
-        f"  a restituir: {payload['completa']['imposto_a_restituir']}",
-        f"  alíquota efetiva: {payload['completa']['aliquota_efetiva']}",
+        t("COMPLETA"),
+        f"  {t('deduções')}: {payload['completa']['deducao']}",
+        f"  {t('base')}: {payload['completa']['base_calculo']}",
+        f"  {t('imposto tabela')}: {payload['completa']['imposto_tabela']}",
+        f"  {t('redução art. 11-A')}: {payload['completa']['reducao_art_11a']}",
+        f"  {t('imposto devido')}: {payload['completa']['imposto_devido']}",
+        f"  {t('a pagar')}: {payload['completa']['imposto_a_pagar']}",
+        f"  {t('a restituir')}: {payload['completa']['imposto_a_restituir']}",
+        f"  {t('alíquota efetiva')}: {payload['completa']['aliquota_efetiva']}",
         "",
         rec["texto"],
     ]
     for aviso in payload["avisos"]:
-        lines.append(f"Aviso: {aviso}")
+        lines.append(f"{t('Aviso')}: {aviso}")
     lines.extend(["", payload["disclaimer"]])
     return "\n".join(lines) + "\n"
 
@@ -311,10 +329,10 @@ DEMO_DEDUCOES = {
 }
 
 
-def demo_deducoes() -> dict[str, Any]:
-    payload = comparar_modelos(**DEMO_DEDUCOES)
+def demo_deducoes(lang: str = DEFAULT_LANG) -> dict[str, Any]:
+    payload = comparar_modelos(**DEMO_DEDUCOES, lang=lang)
     payload["origem"] = "demo-zero-pii"
-    payload["aviso"] = (
-        "Caderno demonstrativo sintético. Nomes, rendas e despesas são fictícios."
+    payload["aviso"] = tr(
+        "Caderno demonstrativo sintético. Nomes, rendas e despesas são fictícios.", lang
     )
     return payload

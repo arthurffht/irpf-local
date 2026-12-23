@@ -3,7 +3,7 @@
 **IRPF brasileiro na sua máquina.** Por que entregar planilha da B3, CPF, salário e histórico de cripto a um aplicativo pago na nuvem, se a biblioteca padrão do Python faz a mesma conta no seu computador?
 
 [![CI](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurffht/irpf-local/actions/workflows/ci.yml)
-[![Versão v0.4.0](https://img.shields.io/github/v/release/arthurffht/irpf-local?label=vers%C3%A3o)](https://github.com/arthurffht/irpf-local/releases/tag/v0.4.0)
+[![Última versão](https://img.shields.io/github/v/release/arthurffht/irpf-local?label=vers%C3%A3o)](https://github.com/arthurffht/irpf-local/releases)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
 [![Zero dependências](https://img.shields.io/badge/depend%C3%AAncias-zero-brightgreen.svg)](pyproject.toml)
@@ -13,15 +13,15 @@
 
 O `irpf-local` calcula o Imposto de Renda da Pessoa Física no computador do contribuinte. Lê exportações da B3, calcula custo médio em `decimal.Decimal`, apura o DARF 6015, compara Completa vs. Simplificada, precifica cripto em custódia no Brasil e investimentos no exterior, aponta riscos de malha fina e monta fichas prontas para o PGD, o Programa Gerador da Declaração da Receita Federal. O Caderno Fiscal, a interface local, escuta só em `127.0.0.1`. Dependências de execução: nenhuma. Zero-PII significa que a planilha da corretora e o CPF não saem do disco.
 
-## Caderno Fiscal · v0.4.0
+## Caderno Fiscal · v0.5.0
 
-Capturas reais da interface local. Os números da demonstração são sintéticos. Papel Moeda é o tema claro; Tinta Escura é o tema escuro.
+Capturas reais da interface local, que funciona inteira em português ou inglês, inclusive as mensagens e o dossiê impresso. Os números da demonstração são sintéticos. Papel Moeda é o tema claro; Tinta Escura é o tema escuro.
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/caderno-completa-vs-simplificada.png" alt="Caderno Fiscal em Papel Moeda: Completa vs. Simplificada para um domicílio sintético de 2026" width="100%">
-      <p><strong>Papel Moeda · Completa vs. Simplificada.</strong> Renda tributável anual de R$&nbsp;120.000,00, dois dependentes, despesas médicas de R$&nbsp;8.000,00, educação, INSS e PGBL. O desconto simplificado resulta em imposto de R$&nbsp;17.244,34; o modelo completo, em R$&nbsp;10.514,63, com economia de R$&nbsp;6.729,71. Educação e PGBL acima do teto legal aparecem no mesmo painel.</p>
+      <p><strong>Papel Moeda · Completa vs. Simplificada.</strong> Renda tributável anual de R$&nbsp;120.000,00, dois dependentes, despesas médicas de R$&nbsp;8.000,00, educação, INSS e PGBL. O desconto simplificado resulta em imposto de R$&nbsp;17.244,34; o modelo completo, em R$&nbsp;10.514,63, com economia de R$&nbsp;6.729,71. Educação e PGBL acima do teto legal aparecem ao lado do campo e no resultado.</p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/caderno-cripto-exterior-dark.png" alt="Caderno Fiscal em Tinta Escura: apuração mensal de cripto com isenção de R$ 35 mil" width="100%">
@@ -31,7 +31,7 @@ Capturas reais da interface local. Os números da demonstração são sintético
   <tr>
     <td colspan="2" valign="top">
       <img src="docs/screenshots/caderno-auditoria-dossie.png" alt="Caderno Fiscal: auditoria de malha fina com totais por severidade e ações do dossiê imprimível" width="100%">
-      <p><strong>Auditoria e dossiê imprimível.</strong> Lista demonstrativa com 12 achados: 7 altos, 5 médios, 0 informativos. Os cartões altos na tela incluem renda anual acima de R$&nbsp;600.000,00 (Lei nº&nbsp;15.270/2025, art.&nbsp;16-A), alienações de criptoativos acima de R$&nbsp;35.000,00 em março de 2026 e DARF&nbsp;6015 em aberto em fevereiro de 2026. Imprimir / Salvar PDF e Baixar Dossiê HTML ficam neste computador.</p>
+      <p><strong>Auditoria e dossiê imprimível.</strong> Lista demonstrativa com 12 achados: 7 altos, 5 médios, 0 informativos. Os itens de severidade alta na tela incluem renda anual acima de R$&nbsp;600.000,00 (Lei nº&nbsp;15.270/2025, art.&nbsp;16-A), alienações de criptoativos acima de R$&nbsp;35.000,00 em março de 2026 e DARF&nbsp;6015 em aberto em fevereiro de 2026. O dossiê, logo abaixo da lista, é impresso, salvo em PDF ou baixado em HTML sem sair deste computador.</p>
     </td>
   </tr>
 </table>
@@ -60,11 +60,7 @@ pip install git+https://github.com/arthurffht/irpf-local.git
 irpf-local ui
 ```
 
-Os arquivos `irpf_local-0.4.0-py3-none-any.whl` e `irpf_local-0.4.0.tar.gz` estão nas [publicações v0.4.0 do GitHub](https://github.com/arthurffht/irpf-local/releases/tag/v0.4.0):
-
-```bash
-pip install https://github.com/arthurffht/irpf-local/releases/download/v0.4.0/irpf_local-0.4.0-py3-none-any.whl
-```
+Consulte as [publicações no GitHub](https://github.com/arthurffht/irpf-local/releases) para baixar os pacotes já publicados.
 
 A partir de um clone:
 
@@ -75,6 +71,10 @@ python -m pip install .
 ```
 
 `irpf-local ui` sobe um servidor em `127.0.0.1:8765` (ou na próxima porta livre) e abre o Caderno Fiscal. Use `--no-open` para não abrir o navegador, `--port` para escolher a porta e mantenha `--host` em `127.0.0.1`. A página não carrega fontes, redes de distribuição nem métricas de uso.
+
+O seletor `PT-BR | EN` na barra superior troca a interface inteira, as mensagens do servidor e o dossiê. A primeira visita segue o idioma do navegador; `?lang=pt` ou `?lang=en` no endereço tem prioridade.
+
+A página de Auditoria usa apenas dados fictícios, inclusive no dossiê. Ela não lê arquivos enviados nas outras páginas. Para verificar seus próprios dados, execute `irpf-local audit --help` no terminal.
 
 Depois rode as demonstrações sintéticas:
 
@@ -102,10 +102,10 @@ irpf-local update
 | Conta | Opaca | `float` binário e copia-e-cola | **`decimal.Decimal`; `float` é rejeitado** |
 | Base legal | Quase nunca citada linha a linha | Em geral nenhuma | **`legal_basis` em cada cálculo** |
 | Execução | Pilha do fornecedor | Excel / LibreOffice | **0 dependências de execução de terceiros** |
-| Testes | Fechados | Nenhum | **79 testes · Ubuntu, macOS, Windows · Python 3.11–3.13** |
+| Testes | Fechados | Nenhum | **113 testes · Ubuntu, macOS, Windows · Python 3.11–3.13** |
 | Plataformas | Navegador / aplicativo do fornecedor | Planilha | **Linux, macOS, Windows, Termux** |
 
-## O que a v0.4.0 faz
+## O que a v0.5.0 faz
 
 1. **Simulador da Lei nº 15.270/2025** (`simular-2026`) — redução mensal e anual, retenção sobre dividendos e esboço da tributação mínima, cada linha com `legal_basis`.
 2. **Completa vs. Simplificada e deduções** (`deducoes`) — desconto simplificado de 20% limitado a R$&nbsp;17.640,00, deduções da Lei nº&nbsp;9.250/1995, redução anual do art.&nbsp;11-A, imposto a pagar ou a restituir e o modelo mais barato.
@@ -113,7 +113,7 @@ irpf-local update
 4. **Criptoativos (IN RFB nº 1.888/2019) e exterior (Lei nº 14.754/2023)** (`cripto`, `exterior`) — custo médio móvel, isenção mensal de R$&nbsp;35.000,00, DARF&nbsp;4600, PTAX informada no arquivo, alíquota anual de 15% no exterior, compensação de prejuízo e crédito de imposto pago lá fora limitado a 15%.
 5. **Fichas prontas para o PGD** (`pgd`) — Bens e Direitos, rendimentos isentos, JCP exclusivo, renda variável mês a mês, grupo 08 de cripto e posição de 31/12 no exterior.
 6. **Detector de malha fina e dossiê fiscal imprimível** (`audit`) — severidade, dispositivo legal e próximo passo para DARF em aberto, limites de isenção, evento corporativo faltante, tetos de dividendos e IRPFM, tetos de dedução, cripto e exterior; dossiê HTML para imprimir ou salvar em PDF.
-7. **Caderno Fiscal local** (`ui`) e o conferente local de regras (`rules check`, `update`) — Papel Moeda / Tinta Escura, só em `127.0.0.1`, `2026.json` empacotado.
+7. **Caderno Fiscal local** (`ui`) e o conferente local de regras (`rules check`, `update`) — português e inglês, Papel Moeda / Tinta Escura, de 360px a telas largas, só em `127.0.0.1`, `2026.json` empacotado.
 
 ## Garantias de engenharia
 
@@ -122,7 +122,7 @@ irpf-local update
 - O núcleo e a linha de comando padrão fazem **zero chamadas de rede**. Os testes incluem uma trava de soquete.
 - `irpf-local ui` escuta só em `127.0.0.1`, confere o cabeçalho `Host`, exige um token por processo em `POST /api/*` e envia uma política de segurança de conteúdo estrita.
 - Cada item calculado traz citação em `legal_basis`. Se `rules check` falhar, a calculadora para.
-- **79** testes automatizados rodam em Ubuntu, macOS e Windows, no Python 3.11, 3.12 e 3.13.
+- **113** testes automatizados rodam em Ubuntu, macOS e Windows, no Python 3.11, 3.12 e 3.13.
 - Testes e demonstrações usam só dados sintéticos. Planilha real de corretora não entra no repositório.
 - `irpf-local update --check-online` é a única consulta de rede, e só com autorização explícita.
 

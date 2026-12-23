@@ -11,6 +11,16 @@ from typing import Any
 
 from irpf_local.darf import DarfReport, run_b3
 from irpf_local.decimal_utils import ZERO, decimal_to_str, quantize_money, to_decimal
+from irpf_local.i18n import (
+    DEFAULT_LANG,
+    MESSAGES,
+    discriminacao_fields,
+    format_brl,
+    format_qty,
+    msg,
+    tr,
+    translate_static,
+)
 from irpf_local.ledger import B3Ledger
 from irpf_local.normalize import classify_ticker
 from irpf_local.portfolio import Position
@@ -21,24 +31,6 @@ DISCLAIMER = (
     "Estimativa independente para conferência no PGD da Receita Federal. "
     "Não substitui profissional habilitado nos termos do Decreto-Lei nº 9.295/1946."
 )
-
-
-def _brl(value: Decimal) -> str:
-    quantized = quantize_money(value)
-    text = f"{quantized:.2f}"
-    negative = text.startswith("-")
-    raw = text[1:] if negative else text
-    whole, frac = raw.split(".")
-    grouped = f"{int(whole):,}".replace(",", ".")
-    rendered = f"R$ {grouped},{frac}"
-    return f"-{rendered}" if negative else rendered
-
-
-def _qty(value: Decimal) -> str:
-    text = format(value.normalize(), "f")
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    return text.replace(".", ",")
 
 
 def _mapping_for(classe: str, rules: dict[str, Any]) -> dict[str, str]:
@@ -60,21 +52,24 @@ def _discriminacao(
     custo_total: Decimal,
     year: int,
     rotulo: str,
-) -> str:
-    unidade = {
-        "acao": "ações",
-        "unit": "units",
-        "bdr": "BDRs",
-        "etf": "cotas de ETF",
-        "fii": "cotas de FII",
-        "fiagro": "cotas de Fiagro",
-    }.get(classe, "ativos")
-    return (
-        f"{_qty(quantidade)} {unidade} de {ticker} ({rotulo}), "
-        f"custo médio de aquisição {_brl(preco_medio)}, "
-        f"custo total {_brl(custo_total)}, "
-        f"posição em 31/12/{year}."
-    )
+    lang: str,
+) -> dict[str, str]:
+    unidade = f"unidade.{classe}"
+    if unidade not in MESSAGES:
+        unidade = "unidade.outros"
+
+    def params(idioma: str) -> dict[str, Any]:
+        return {
+            "quantidade": format_qty(quantidade, idioma),
+            "unidade": msg(unidade, idioma),
+            "ticker": ticker,
+            "rotulo": tr(rotulo, idioma),
+            "medio": format_brl(preco_medio, idioma),
+            "total": format_brl(custo_total, idioma),
+            "ano": year,
+        }
+
+    return discriminacao_fields("bens.b3", params, lang)
 
 
 def _bens_e_direitos(
@@ -83,6 +78,7 @@ def _bens_e_direitos(
     year: int,
     rules: dict[str, Any],
     assets: dict[str, Any],
+    lang: str = DEFAULT_LANG,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for ticker, pos in sorted(positions.items()):
@@ -103,7 +99,7 @@ def _bens_e_direitos(
                 "quantidade": decimal_to_str(pos.quantidade),
                 "custo_medio": decimal_to_str(medio),
                 "situacao_31_12": decimal_to_str(quantize_money(total)),
-                "discriminacao": _discriminacao(
+                **_discriminacao(
                     ticker=ticker,
                     classe=classe,
                     quantidade=pos.quantidade,
@@ -111,6 +107,7 @@ def _bens_e_direitos(
                     custo_total=total,
                     year=year,
                     rotulo=mapping["rotulo"],
+                    lang=lang,
                 ),
             }
         )
@@ -136,7 +133,11 @@ def _merge_extra_bens(
                 "quantidade": item["quantidade"],
                 "custo_medio": item.get("custo_medio") or item.get("custo_medio_brl"),
                 "situacao_31_12": item["situacao_31_12"],
-                "discriminacao": item["discriminacao"],
+                **{
+                    key: item[key]
+                    for key in ("discriminacao", "discriminacao_traduzida")
+                    if key in item
+                },
             }
         )
     return merged
@@ -152,6 +153,7 @@ def build_pgd_report(
     cripto_file: Path | None = None,
     exterior_file: Path | None = None,
     prejuizo_exterior_anterior: Any = 0,
+    lang: str = DEFAULT_LANG,
 ) -> dict[str, Any]:
     if year < 2000 or year > 2100:
         raise ValueError("ano-calendário inválido")
@@ -171,13 +173,13 @@ def build_pgd_report(
         ganhos_isentos += month.ganho_acoes_isento
     proventos = assess_proventos(loaded.proventos, year=year, rules=rules)
     totais = proventos["totais"]
-    bens = _bens_e_direitos(report.posicoes, year=year, rules=rules, assets=assets)
+    bens = _bens_e_direitos(report.posicoes, year=year, rules=rules, assets=assets, lang=lang)
     cripto_payload = None
     exterior_payload = None
     if cripto_file is not None:
         from irpf_local.cripto import assess_cripto_path
 
-        cripto_payload = assess_cripto_path(cripto_file, year=year)
+        cripto_payload = assess_cripto_path(cripto_file, year=year, lang=lang)
         bens = _merge_extra_bens(bens, cripto_payload["bens_e_direitos"], ticker_key="ativo")
     if exterior_file is not None:
         from irpf_local.exterior import assess_exterior_path
@@ -186,6 +188,7 @@ def build_pgd_report(
             exterior_file,
             year=year,
             prejuizo_anterior=prejuizo_exterior_anterior,
+            lang=lang,
         )
         bens = _merge_extra_bens(bens, exterior_payload["bens_e_direitos"], ticker_key="ticker")
     renda_variavel = []
@@ -282,75 +285,84 @@ def build_pgd_report(
         + (list(rules["lei_14754"]["legal_basis"]) if exterior_payload else []),
         "disclaimer": DISCLAIMER,
     }
-    payload["texto"] = render_pgd_text(payload)
+    payload = translate_static(payload, lang)
+    payload["texto"] = render_pgd_text(payload, lang)
     payload["csv"] = render_pgd_csv(payload)
     return payload
 
 
-def render_pgd_text(payload: dict[str, Any]) -> str:
+def render_pgd_text(payload: dict[str, Any], lang: str = DEFAULT_LANG) -> str:
     year = payload["ano_calendario"]
+
+    def t(text: str) -> str:
+        return tr(text, lang)
+
     lines = [
-        f"Fichas PGD · IRPF {year}",
-        "Cópia local para o programa da Receita Federal. Valores em reais.",
+        f"{t('Fichas PGD · IRPF')} {year}",
+        t("Cópia local para o programa da Receita Federal. Valores em reais."),
         "",
-        "BENS E DIREITOS — situação em 31/12",
+        t("BENS E DIREITOS — situação em 31/12"),
     ]
     if not payload["bens_e_direitos"]:
-        lines.append("Nenhum bem com quantidade em 31/12.")
+        lines.append(t("Nenhum bem com quantidade em 31/12."))
     for item in payload["bens_e_direitos"]:
         lines.append(
-            f"Grupo {item['grupo']} Código {item['codigo']} · {item['ticker']} · "
-            f"qtd {item['quantidade']} · custo médio {decimal_to_str(quantize_money(to_decimal(item['custo_medio'], name='custo_medio')))} · "
-            f"situação {item['situacao_31_12']}"
+            f"{t('Grupo')} {item['grupo']} {t('Código')} {item['codigo']} · {item['ticker']} · "
+            f"{t('qtd')} {format_qty(item['quantidade'], lang)} · {t('custo médio')} {format_brl(item['custo_medio'], lang)} · "
+            f"{t('situação')} {format_brl(item['situacao_31_12'], lang)}"
         )
-        lines.append(f"Discriminação: {item['discriminacao']}")
-    lines.extend(["", "RENDIMENTOS ISENTOS E NÃO TRIBUTÁVEIS"])
+        if "discriminacao_traduzida" in item:
+            lines.append(f"{t('Discriminação')}: {item['discriminacao_traduzida']}")
+            lines.append(f"PGD text (Portuguese): {item['discriminacao']}")
+        else:
+            lines.append(f"{t('Discriminação')}: {item['discriminacao']}")
+    lines.extend(["", t("RENDIMENTOS ISENTOS E NÃO TRIBUTÁVEIS")])
     for item in payload["rendimentos_isentos"]:
-        lines.append(f"Código {item['codigo']} · {item['descricao']}: {item['valor']}")
-    lines.extend(["", "RENDIMENTOS SUJEITOS À TRIBUTAÇÃO EXCLUSIVA/DEFINITIVA"])
+        lines.append(f"{t('Código')} {item['codigo']} · {item['descricao']}: {format_brl(item['valor'], lang)}")
+    lines.extend(["", t("RENDIMENTOS SUJEITOS À TRIBUTAÇÃO EXCLUSIVA/DEFINITIVA")])
     for item in payload["rendimentos_exclusivos"]:
         lines.append(
-            f"Código {item['codigo']} · {item['descricao']}: "
-            f"bruto {item['valor_bruto']} · líquido {item['valor_liquido']} · IRRF {item['irrf']}"
+            f"{t('Código')} {item['codigo']} · {item['descricao']}: "
+            f"{t('bruto')} {format_brl(item['valor_bruto'], lang)} · {t('líquido')} {format_brl(item['valor_liquido'], lang)} · IRRF {format_brl(item['irrf'], lang)}"
         )
-    lines.extend(["", "RENDA VARIÁVEL — mês a mês"])
+    lines.extend(["", t("RENDA VARIÁVEL — mês a mês")])
     if not payload["renda_variavel"]:
-        lines.append("Nenhuma operação de renda variável no ano.")
+        lines.append(t("Nenhuma operação de renda variável no ano."))
     for month in payload["renda_variavel"]:
         comuns = month["operacoes_comuns"]
         day = month["day_trade"]
         fii = month["fii_fiagro"]
         lines.append(
-            f"{month['ano_mes']} · comuns {comuns['resultado']} "
-            f"(prejuízo acum. {comuns['prejuizo_acumulado']}) · "
-            f"day trade {day['resultado']} "
-            f"(prejuízo acum. {day['prejuizo_acumulado']}) · "
-            f"FII/Fiagro {fii['resultado']} "
-            f"(prejuízo acum. {fii['prejuizo_acumulado']}) · "
-            f"IRRF dedo-duro {month['irrf_dedo_duro']} · "
-            f"DARF 6015 {month['darf_6015']}"
+            f"{month['ano_mes']} · {t('comuns')} {format_brl(comuns['resultado'], lang)} "
+            f"({t('prejuízo acum.')} {format_brl(comuns['prejuizo_acumulado'], lang)}) · "
+            f"{t('Operações no dia')} {format_brl(day['resultado'], lang)} "
+            f"({t('prejuízo acum.')} {format_brl(day['prejuizo_acumulado'], lang)}) · "
+            f"FII/Fiagro {format_brl(fii['resultado'], lang)} "
+            f"({t('prejuízo acum.')} {format_brl(fii['prejuizo_acumulado'], lang)}) · "
+            f"{t('IRRF dedo-duro')} {format_brl(month['irrf_dedo_duro'], lang)} · "
+            f"DARF 6015 {format_brl(month['darf_6015'], lang)}"
         )
     if payload.get("cripto"):
-        lines.extend(["", "CRIPTOATIVOS — GANHO DE CAPITAL"])
+        lines.extend(["", t("CRIPTOATIVOS — GANHO DE CAPITAL")])
         lines.append(
-            f"Imposto anual {payload['cripto']['totais']['imposto_devido']} · "
-            f"ganho isento {payload['cripto']['totais']['ganho_isento']}"
+            f"{t('Imposto anual')} {format_brl(payload['cripto']['totais']['imposto_devido'], lang)} · "
+            f"{t('ganho isento')} {format_brl(payload['cripto']['totais']['ganho_isento'], lang)}"
         )
     if payload.get("exterior"):
-        lines.extend(["", "APLICAÇÕES NO EXTERIOR — LEI Nº 14.754/2023"])
+        lines.extend(["", t("APLICAÇÕES NO EXTERIOR — LEI Nº 14.754/2023")])
         totais_ext = payload["exterior"]["totais"]
         lines.append(
-            f"Base {totais_ext['base_calculo']} · imposto a pagar {totais_ext['imposto_a_pagar']} · "
-            f"crédito exterior {totais_ext['credito_imposto_exterior']}"
+            f"{t('Base')} {format_brl(totais_ext['base_calculo'], lang)} · {t('imposto a pagar')} {format_brl(totais_ext['imposto_a_pagar'], lang)} · "
+            f"{t('crédito exterior')} {format_brl(totais_ext['credito_imposto_exterior'], lang)}"
         )
     alertas = payload["proventos"].get("alertas_art_6a") or []
-    lines.extend(["", "LEI Nº 15.270/2025, ART. 6º-A — DIVIDENDOS POR PAGADOR"])
+    lines.extend(["", t("LEI Nº 15.270/2025, ART. 6º-A — DIVIDENDOS POR PAGADOR")])
     if not alertas:
-        lines.append("Nenhum pagador ultrapassou R$ 50.000,00 em dividendos no mesmo mês.")
+        lines.append(t("Nenhum pagador ultrapassou R$ 50.000,00 em dividendos no mesmo mês."))
     for alerta in alertas:
         lines.append(
             f"{alerta['ano_mes']} · {alerta['pagador']} · "
-            f"dividendos {alerta['dividendos']} · IRRF 10% estimado {alerta['irrf_art_6a']}"
+            f"{t('dividendos')} {format_brl(alerta['dividendos'], lang)} · {t('IRRF 10% estimado')} {format_brl(alerta['irrf_art_6a'], lang)}"
         )
     lines.extend(["", payload["disclaimer"]])
     return "\n".join(lines) + "\n"

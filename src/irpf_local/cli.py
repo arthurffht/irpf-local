@@ -104,6 +104,12 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--format", choices=("text", "json"), default="text")
     audit.add_argument("--json", action="store_true")
     audit.add_argument("--export-html", type=Path, default=None)
+    audit.add_argument(
+        "--lang",
+        choices=("pt-BR", "en"),
+        default="pt-BR",
+        help="Language of the findings and of the HTML dossier (default: pt-BR)",
+    )
 
     sim = sub.add_parser("simular-2026", help="Simulate Lei 15.270/2025 for calendar year 2026")
     sim.add_argument("--renda-mensal", type=_money_arg)
@@ -190,7 +196,7 @@ def _run_deducoes(args: argparse.Namespace) -> int:
     else:
         data: dict = {}
         if args.json_input is not None:
-            raw = json.loads(args.json_input.read_text(encoding="utf-8"), parse_float=_reject_cli_float)
+            raw = json.loads(args.json_input.read_text(encoding="utf-8"), parse_float=_reject_cli_float, parse_constant=_reject_cli_float)
             if not isinstance(raw, dict):
                 raise ValueError("JSON de deduções deve ser um objeto")
             data = raw
@@ -279,7 +285,7 @@ def _run_audit(args: argparse.Namespace) -> int:
 
     deducoes = None
     if args.deducoes is not None:
-        raw = json.loads(args.deducoes.read_text(encoding="utf-8"), parse_float=_reject_cli_float)
+        raw = json.loads(args.deducoes.read_text(encoding="utf-8"), parse_float=_reject_cli_float, parse_constant=_reject_cli_float)
         if not isinstance(raw, dict):
             raise ValueError("JSON de deduções deve ser um objeto")
         deducoes = raw
@@ -289,8 +295,9 @@ def _run_audit(args: argparse.Namespace) -> int:
         cripto_file=args.cripto,
         exterior_file=args.exterior,
         deducoes=deducoes,
-        renda_anual=args.renda_anual,
+        renda_anual=parse_decimal_text(args.renda_anual) if args.renda_anual is not None else None,
         demo=args.demo,
+        lang=args.lang,
     )
     if args.export_html is not None:
         write_dossie_html(args.export_html, payload)
@@ -411,8 +418,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 _print_sim_text(payload)
             return 0
-    except (RulesError, ValueError, FileNotFoundError, OSError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+    except (RulesError, ValueError, TypeError, OSError) as exc:
+        if args.command == "audit":
+            from irpf_local.i18n import localize_error
+
+            print(localize_error(str(exc), args.lang), file=sys.stderr)
+        else:
+            print(f"error: {exc}", file=sys.stderr)
         return 1
     parser.print_help()
     return 2
